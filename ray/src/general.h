@@ -4,6 +4,8 @@
 #include <iostream>
 #include <string>
 
+using namespace std;
+
 class Exception {
 public:
   Exception(const string &m) : msg(m) {}
