@@ -81,7 +81,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth,
 #endif
 
   if (scene->intersect(r, i)) {
-    // YOUR CODE HERE
+    // TODO: YOUR CODE HERE (INTERSECTIONS)
 
     // An intersection occurred!  We've got work to do. For now, this code gets
     // the material for the surface that was intersected, and asks that material
