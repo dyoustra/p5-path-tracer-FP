@@ -131,6 +131,7 @@ public:
 
   // Use this to determine if the particular parameter is
   // mapped; use this to determine if we need to somehow renormalize.
+  // if we do normal perturbation, we may need to renormalize. don't touch unless we're doing that.
   bool mapped() const { return _textureMap != 0; }
 
 private:
@@ -183,7 +184,7 @@ public:
   glm::dvec3 kr(const isect &i) const { return _kr.value(i); }
   glm::dvec3 kt(const isect &i) const { return _kt.value(i); }
   double shininess(const isect &i) const {
-    // Have to renormalize into the range 0-128 if it's texture
+    // Have to renormalize into the range 0-128 (for Phong shading range) if it's texture
     // mapped.
     return _shininess.mapped() ? 128.0 * _shininess.intensityValue(i)
                                : _shininess.intensityValue(i);
@@ -236,18 +237,18 @@ public:
   bool Both() const { return _both; }
 
 private:
-  MaterialParameter _ke; // emissive
-  MaterialParameter _ka; // ambient
-  MaterialParameter _ks; // specular
-  MaterialParameter _kd; // diffuse
-  MaterialParameter _kr; // reflective
-  MaterialParameter _kt; // transmissive
+  MaterialParameter _ke; // emissive (emits light)
+  MaterialParameter _ka; // ambient (fake global lighting)
+  MaterialParameter _ks; // specular (shiny: light reflects in a specific direction (toward viewer))
+  MaterialParameter _kd; // diffuse (matte: light scatters equally in all directions)
+  MaterialParameter _kr; // reflective (mirror: light reflects other objects)
+  MaterialParameter _kt; // transmissive (glass: light passes through other objects)
 
   bool _refl;  // specular reflector?
   bool _trans; // specular transmitter?
   bool _recur; // either one
-  bool _spec;  // any kind of specular?
-  bool _both;  // reflection and transmission
+  bool _spec;  // any kind of specular? (specular or reflection)
+  bool _both;  // reflection and transmission (reflects and transmits light)
 
   MaterialParameter _shininess;
   MaterialParameter _index; // index of refraction
