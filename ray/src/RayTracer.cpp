@@ -244,7 +244,7 @@ void RayTracer::traceSetup(int w, int h) {
   samples = traceUI->getSuperSamples();
   aaThresh = traceUI->getAaThreshold();
 
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   // FIXME: Additional initializations
 }
 
@@ -262,7 +262,7 @@ void RayTracer::traceImage(int w, int h) {
   // Always call traceSetup before rendering anything.
   traceSetup(w, h);
 
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   // FIXME: Start one or more threads for ray tracing
   // create a number of worker threads up to the local thread limit, then start them.
   // they should each be assigned a block of pixels to trace, divided equaly using the window size
@@ -277,7 +277,7 @@ void RayTracer::traceImage(int w, int h) {
 
 // Anti-aliasing, called after traceImage is done.
 int RayTracer::aaImage() {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   // FIXME: Implement Anti-aliasing here
   if (!traceUI->aaSwitch()) {
     return 0;
@@ -296,7 +296,7 @@ int RayTracer::aaImage() {
 
 // Checks if the rendering process is done.
 bool RayTracer::checkRender() {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   // FIXME: Return true if tracing is done.
   //        This is a helper routine for GUI.
   // TIPS: Introduce an array to track the status of each worker thread.
@@ -306,7 +306,7 @@ bool RayTracer::checkRender() {
 
 // Waits for the rendering process to finish.
 void RayTracer::waitRender() {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   // FIXME: Wait until the rendering process is done.
   //        This function is essential if you are using an asynchronous
   //        traceImage implementation.

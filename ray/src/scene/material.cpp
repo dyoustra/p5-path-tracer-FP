@@ -16,7 +16,7 @@ Material::~Material() {}
 // Apply the phong model to this point on the surface of the object, returning
 // the color of that point.
 glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
 
   // For now, this method just returns the diffuse color of the object.
   // This gives a single matte color for every distinct surface in the
@@ -58,7 +58,7 @@ TextureMap::TextureMap(string filename) {
 }
 
 glm::dvec3 TextureMap::getMappedValue(const glm::dvec2 &coord) const {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   //
   // In order to add texture mapping support to the
   // raytracer, you need to implement this function.
@@ -72,7 +72,7 @@ glm::dvec3 TextureMap::getMappedValue(const glm::dvec2 &coord) const {
 }
 
 glm::dvec3 TextureMap::getPixelAt(int x, int y) const {
-  // YOUR CODE HERE
+  // TODO: YOUR CODE HERE
   //
   // In order to add texture mapping support to the
   // raytracer, you need to implement this function.
