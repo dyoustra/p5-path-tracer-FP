@@ -81,7 +81,6 @@ bool TrimeshFace::intersect(ray &r, isect &i) const {
 // intersection in u (alpha) and v (beta).
 bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   // TODO: YOUR CODE HERE
-  //
   // FIXME: Add ray-trimesh intersection
 
   /* To determine the color of an intersection, use the following rules:

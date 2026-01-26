@@ -5,23 +5,31 @@
 using namespace std;
 
 bool Cylinder::intersectLocal(ray &r, isect &i) const {
-  // FIXME: check these suspicious initialization.
+  // cylinder has two parts to check for intersection: the body and the caps.
+  // Take the closest intersection, that's the one we want.
+  isect capHit, bodyHit;
+  bool hitCap = intersectCaps(r, capHit);
+  bool hitBody = intersectBody(r, bodyHit);
+  
+  if (!hitCap && !hitBody) {
+    return false;
+  }
+  
+  if (hitCap && hitBody) {
+    if (capHit.getT() < bodyHit.getT()) {
+      i = capHit;
+    } else {
+      i = bodyHit;
+    }
+  } else if (hitCap) {
+    i = capHit;
+  } else {
+    i = bodyHit;
+  }
+  
   i.setObject(this);
   i.setMaterial(this->getMaterial());
-
-  if (intersectCaps(r, i)) {
-    isect ii;
-    if (intersectBody(r, ii)) {
-      if (ii.getT() < i.getT()) {
-        i = ii;
-        i.setObject(this);
-        i.setMaterial(this->getMaterial());
-      }
-    }
-    return true;
-  } else {
-    return intersectBody(r, i);
-  }
+  return true;
 }
 
 bool Cylinder::intersectBody(const ray &r, isect &i) const {

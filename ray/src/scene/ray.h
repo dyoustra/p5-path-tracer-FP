@@ -49,10 +49,10 @@ public:
   void setDirection(const glm::dvec3 &dd) { d = dd; }
 
 private:
-  glm::dvec3 p;
-  glm::dvec3 d;
-  glm::dvec3 atten;
-  RayType t;
+  glm::dvec3 p; // origin point of the ray
+  glm::dvec3 d; // direction of the ray (should be normalized?)
+  glm::dvec3 atten; // attenuation of the ray (intensity of light). Should start at (1,1,1) and decrease as it travels.
+  RayType t; // type of the ray (visibility, reflection, refraction, shadow)
 };
 
 
@@ -110,17 +110,25 @@ private:
     }
   }
 
-  const SceneObject *obj;
-  double t;
-  glm::dvec3 N;
-  glm::dvec2 uvCoordinates;
-  glm::dvec3 bary;
+  const SceneObject *obj; // the object that was intersected.
+  double t; // how far along the ray the intersection is.
+  glm::dvec3 N; // surface normal at the intersection.
+  glm::dvec2 uvCoordinates; // UV coordinates of the intersection. maps to 2D point on a texture image.
+                            // Essentially: "Where on the texture is the intersection?"
+                            // ([0,1] x [0,1])
+  glm::dvec3 bary; // barycentric coordinates of the intersection.
+                   // Essentially: "Where in the triangle is the intersection?"
+                   // (α, β, γ), that sum to 1. α, β, γ are the weights for the three vertices of the triangle.
+                   // A point is α*v0 + β*v1 + γ*v2.
 
   // if this intersection has its own material (as opposed to one in its
   // associated object) as in the case where the material was interpolated
+  // Optional! If not set, the object's material is used.
+  // Usually the object has the material, but for triangle meshes you might interpolate materials across vertices, so
+  // each hit gets its own.
   std::unique_ptr<Material> material;
 };
 
-const double RAY_EPSILON = 0.00000001;
+const double RAY_EPSILON = 0.00000001; // to prevent self-intersection from floating point imprecision.
 
 #endif // __RAY_H__
