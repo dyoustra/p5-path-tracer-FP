@@ -29,23 +29,27 @@ extern TraceUI *traceUI;
 // set in the "trace single ray" mode in TraceGLWindow, for example.
 bool debugMode = false;
 
+
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
 // enter the main ray-tracing method, getting things started by plugging in an
 // initial ray weight of (0.0,0.0,0.0) and an initial recursion depth of 0.
-
+// * COMPLETE
 glm::dvec3 RayTracer::trace(double x, double y) {
   // Clear out the ray cache in the scene for debugging purposes,
   if (TraceUI::m_debug) {
     scene->clearIntersectCache();
   }
 
-  ray r(glm::dvec3(0, 0, 0), glm::dvec3(0, 0, 0), glm::dvec3(1, 1, 1),
-        ray::VISIBILITY);
+  // Creates a ray through the camera at the given pixel
+  ray r(glm::dvec3(0, 0, 0), glm::dvec3(0, 0, 0), glm::dvec3(1, 1, 1), ray::VISIBILITY);
   scene->getCamera().rayThrough(x, y, r);
+  
+  // Traces the ray through the scene and returns the color
   double dummy;
-  glm::dvec3 ret =
-      traceRay(r, glm::dvec3(1.0, 1.0, 1.0), traceUI->getDepth(), dummy);
+  glm::dvec3 ret = traceRay(r, glm::dvec3(1.0, 1.0, 1.0), traceUI->getDepth(), dummy);
+  
+  // Clamps the returned color vec3 to the range [0, 1]
   ret = glm::clamp(ret, 0.0, 1.0);
   return ret;
 }
@@ -72,14 +76,14 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
 
 // Do recursive ray tracing! You'll want to insert a lot of code here (or places
 // called from here) to handle reflection, refraction, etc etc.
-glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth,
-                               double &t) {
+glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
   isect i;
   glm::dvec3 colorC;
 #if VERBOSE
   std::cerr << "== current depth: " << depth << std::endl;
 #endif
-
+  
+  // Checks if the ray intersects with an object in the scene
   if (scene->intersect(r, i)) {
     // TODO: YOUR CODE HERE (INTERSECTIONS)
 
@@ -95,16 +99,15 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth,
     colorC = m.shade(scene.get(), r, i);
   } else {
     // No intersection. This ray travels to infinity, so we color
-    // it according to the background color, which in this (simple)
-    // case is just black.
-    //
-    // FIXME: Add CubeMap support here.
-    // TIPS: CubeMap object can be fetched from
-    // traceUI->getCubeMap();
-    //       Check traceUI->cubeMap() to see if cubeMap is loaded
-    //       and enabled.
-
-    colorC = glm::dvec3(0.0, 0.0, 0.0);
+    // it according to the background color (black or cubeMap color)
+    
+    // FIXME: Add CubeMap support here. (added, if getCubeMap() and getColor work)
+    // if cubeMap is enabled, we return the color of the cubeMap
+    if (traceUI->cubeMap()) {
+      colorC = traceUI->getCubeMap()->getColor(r);
+    } else { // return black if cubeMap is not enabled
+      colorC = glm::dvec3(0.0, 0.0, 0.0);
+    }
   }
 #if VERBOSE
   std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
