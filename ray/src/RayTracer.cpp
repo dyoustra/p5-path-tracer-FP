@@ -54,6 +54,9 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   return ret;
 }
 
+// Converts the pixel coordinates to normalized window coordinates (buffer) and traces the ray.
+// Writes the color to the buffer, stores at bytes 0-255 for each color channel.
+// * COMPLETE
 glm::dvec3 RayTracer::tracePixel(int i, int j) {
   glm::dvec3 col(0, 0, 0);
 
@@ -76,6 +79,12 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
 
 // Do recursive ray tracing! You'll want to insert a lot of code here (or places
 // called from here) to handle reflection, refraction, etc etc.
+// Steps:
+    // 1. Depth termination (stop recursion)
+    // 2. Recursive reflection (look at properties of the material)
+    // 3. Recursive refraction (look at properties of the material)
+    // 4. Optimization: Use thresh to skip rays whose contribution is negligible
+    // * DONE 5. Add support for cubeMap
 glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
   isect i;
   glm::dvec3 colorC;
@@ -97,11 +106,12 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
 
     const Material &m = i.getMaterial();
     colorC = m.shade(scene.get(), r, i);
+
   } else {
     // No intersection. This ray travels to infinity, so we color
     // it according to the background color (black or cubeMap color)
     
-    // FIXME: Add CubeMap support here. (added, if getCubeMap() and getColor work)
+    // * DONE Add CubeMap support here. (added, if getCubeMap() and getColor work)
     // if cubeMap is enabled, we return the color of the cubeMap
     if (traceUI->cubeMap()) {
       colorC = traceUI->getCubeMap()->getColor(r);
@@ -116,23 +126,33 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
   return colorC;
 }
 
+// Constructor.
+// * COMPLETE
 RayTracer::RayTracer()
     : scene(nullptr), buffer(0), thresh(0), buffer_width(0), buffer_height(0),
       m_bBufferReady(false) {
 }
 
+// Destructor.
+// * COMPLETE
 RayTracer::~RayTracer() {}
 
+// Gets the buffer, used by GUI to display the image.
+// * COMPLETE
 void RayTracer::getBuffer(unsigned char *&buf, int &w, int &h) {
   buf = buffer.data();
   w = buffer_width;
   h = buffer_height;
 }
 
+// Gets the aspect ratio of the scene.
+// * COMPLETE
 double RayTracer::aspectRatio() {
   return sceneLoaded() ? scene->getCamera().getAspectRatio() : 1;
 }
 
+// Loads the scene from a file.
+// * COMPLETE
 bool RayTracer::loadScene(const char *fn) {
   ifstream ifs(fn);
   if (!ifs) {
@@ -200,6 +220,9 @@ bool RayTracer::loadScene(const char *fn) {
   return true;
 }
 
+
+// Sets up the trace.
+// Initializes local RT.h variables. If we add more, we can set them up here.
 void RayTracer::traceSetup(int w, int h) {
   size_t newBufferSize = w * h * 3;
   if (newBufferSize != buffer.size()) {
@@ -241,33 +264,47 @@ void RayTracer::traceImage(int w, int h) {
 
   // YOUR CODE HERE
   // FIXME: Start one or more threads for ray tracing
-  //
+  // create a number of worker threads up to the local thread limit, then start them.
+  // they should each be assigned a block of pixels to trace, divided equaly using the window size
+  // (can get from buffer_width and buffer_height).
+  // each thread should call tracePixel for each pixel in its block.
+  // When done, mark thread as done (some func or variable for synchronization).
   // TIPS: Ideally, the traceImage should be executed asynchronously,
   //       i.e. returns IMMEDIATELY after working threads are launched.
-  //
   //       An asynchronous traceImage lets the GUI update your results
   //       while rendering.
 }
 
+// Anti-aliasing, called after traceImage is done.
 int RayTracer::aaImage() {
   // YOUR CODE HERE
   // FIXME: Implement Anti-aliasing here
-  //
+  if (!traceUI->aaSwitch()) {
+    return 0;
+  }
   // TIP: samples and aaThresh have been synchronized with TraceUI by
   //      RayTracer::traceSetup() function
+  // We're doing adaptive super sampling: divide each pixel into TraceUI.getSuperSamples(),
+  // trace each of the sub-pixels, and average the results.
+  // But, the adaptive part means we do that expensive super sampling ONLY if the difference
+  // in color between neighboring pixels is greater than TraceUI.getAaThreshold().
+  // If so, we do the supersampling, tracing a n x n grid of sub-pixels,
+  // averaging the results, and overwriting the original pixel color with the averaged result.
+  // We then return the number of pixels that were anti-aliased. (for internal purposes, result not used by).
   return 0;
 }
 
+// Checks if the rendering process is done.
 bool RayTracer::checkRender() {
   // YOUR CODE HERE
   // FIXME: Return true if tracing is done.
   //        This is a helper routine for GUI.
-  //
   // TIPS: Introduce an array to track the status of each worker thread.
   //       This array is maintained by the worker threads.
   return true;
 }
 
+// Waits for the rendering process to finish.
 void RayTracer::waitRender() {
   // YOUR CODE HERE
   // FIXME: Wait until the rendering process is done.
@@ -277,13 +314,16 @@ void RayTracer::waitRender() {
   // TIPS: Join all worker threads here.
 }
 
-
+// Gets the pixel color from the buffer.
+// * COMPLETE
 glm::dvec3 RayTracer::getPixel(int i, int j) {
   unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
   return glm::dvec3((double)pixel[0] / 255.0, (double)pixel[1] / 255.0,
                     (double)pixel[2] / 255.0);
 }
 
+// Sets the pixel color in the buffer.
+// * COMPLETE
 void RayTracer::setPixel(int i, int j, glm::dvec3 color) {
   unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
 
