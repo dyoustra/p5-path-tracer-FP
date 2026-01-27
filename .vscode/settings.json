@@ -75,6 +75,9 @@
         "type_traits": "cpp",
         "utility": "cpp",
         "ranges": "cpp",
-        "thread": "cpp"
+        "thread": "cpp",
+        "regex": "cpp",
+        "expected": "cpp",
+        "__config": "cpp"
     }
 }

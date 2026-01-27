@@ -261,7 +261,12 @@ void RayTracer::traceSetup(int w, int h) {
 void RayTracer::traceImage(int w, int h) {
   // Always call traceSetup before rendering anything.
   traceSetup(w, h);
-
+  for (int i = 0; i < w; i++) {
+    for (int j = 0; j < h; j++) {
+      tracePixel(i, j);
+    }
+  }
+  
   // TODO: YOUR CODE HERE
   // FIXME: Start one or more threads for ray tracing
   // create a number of worker threads up to the local thread limit, then start them.

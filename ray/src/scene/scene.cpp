@@ -39,6 +39,7 @@ bool Geometry::intersect(ray &r, isect &i) const {
   return rtrn;
 }
 
+// TODO: implement
 bool Geometry::hasBoundingBoxCapability() const {
   // by default, primitives do not have to specify a bounding box. If this
   // method returns true for a primitive, then either the ComputeBoundingBox()

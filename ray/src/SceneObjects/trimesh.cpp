@@ -82,21 +82,55 @@ bool TrimeshFace::intersect(ray &r, isect &i) const {
 bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   // TODO: YOUR CODE HERE
   // FIXME: Add ray-trimesh intersection
-
-  /* To determine the color of an intersection, use the following rules:
-     - If the parent mesh has non-empty `uvCoords`, barycentrically interpolate
+  
+  double denom = glm::dot(r.getDirection(), this->normal);
+  if (denom == 0) { // ray is parallel to the plane
+    return false;
+  }
+  double t = ( this->dist - glm::dot(this->normal, r.getPosition()) ) / denom;
+  // Because other intersectLocals do this
+  if (t < RAY_EPSILON) {
+    return false;
+  }
+  // Get intersection point
+  glm::dvec3 P = r.at(t);
+  glm::dvec3 A = this->parent->vertices[this->ids[0]];
+  glm::dvec3 B = this->parent->vertices[this->ids[1]];
+  glm::dvec3 C = this->parent->vertices[this->ids[2]];
+  double ineq1 = glm::dot(glm::cross(B - A, P - A), this->normal);
+  double ineq2 = glm::dot(glm::cross(C - B, P - B), this->normal);
+  double ineq3 = glm::dot(glm::cross(A - C, P - C), this->normal);
+  bool intersect = ineq1 >= 0 && ineq2 >= 0 && ineq3 >= 0;
+  if (!intersect) {
+    return false;
+  }
+  i.setT(t);
+  // To determine the color of an intersection, use the following rules:
+  if (!this->parent->uvCoords.empty()) {
+    /*
+    - If the parent mesh has non-empty `uvCoords`, barycentrically interpolate
        the UV coordinates of the three vertices of the face, then assign it to
        the intersection using i.setUVCoordinates().
+    */
+   return false;
+  } else if (!this->parent->vertColors.empty()) { // check that this is else if and not just if
+    /*
      - Otherwise, if the parent mesh has non-empty `vertexColors`,
        barycentrically interpolate the colors from the three vertices of the
        face. Create a new material by copying the parent's material, set the
        diffuse color of this material to the interpolated color, and then 
        assign this material to the intersection.
-     - If neither is true, assign the parent's material to the intersection.
-  */
-
+    */
+   return false;
+  } else {
+    // - If neither is true, assign the parent's material to the intersection.
+    i.setMaterial(this->parent->getMaterial()); 
+  }
+  i.setN(this->normal);
   i.setObject(this->parent);
-  return false;
+ 
+
+  return true;
 }
 
 // Once all the verts and faces are loaded, per vertex normals can be
