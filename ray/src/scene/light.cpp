@@ -37,6 +37,7 @@ double PointLight::distanceAttenuation(const glm::dvec3 &P) const {
 glm::dvec3 PointLight::getColor() const { return color; }
 
 glm::dvec3 PointLight::getDirection(const glm::dvec3 &P) const {
+  // returns the direction from P to the light source
   return glm::normalize(position - P);
 }
 

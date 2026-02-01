@@ -78,7 +78,7 @@ public:
   double getT() const { return t; }
   // Get/Set surface normal at this intersection.
   void setN(const glm::dvec3 &n) { N = n; }
-  glm::dvec3 getN() const { return N; }
+  glm::dvec3 getN() const { return glm::normalize(N); } // PERFORMANCE IMPROVEMENT: may not need to normalize this
 
   void setMaterial(const Material &m) {
     if (material)

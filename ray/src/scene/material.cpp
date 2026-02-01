@@ -17,6 +17,7 @@ Material::~Material() {}
 // the color of that point.
 glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
   // TODO: YOUR CODE HERE
+  // TODO: deal with material bools?
 
   // For now, this method just returns the diffuse color of the object.
   // This gives a single matte color for every distinct surface in the
@@ -28,21 +29,38 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
   // You will need to call both distanceAttenuation() and
   // shadowAttenuation()
   // somewhere in your code in order to compute shadows and light falloff.
-  //	if( debugMode )
-  //		std::cout << "Debugging Phong code..." << std::endl;
+  if (debugMode) {
+    std::cout << "Debugging Phong code..." << std::endl;
+  }
+
+  glm::dvec3 radiance = glm::dvec3(0, 0, 0);
+
+  // ambient (constant for the scene) 
+  radiance += scene->ambient() * this->ka(i);
+
+  // emissive
+  radiance += this->ke(i);
 
   // When you're iterating through the lights,
   // you'll want to use code that looks something
   // like this:
-  //
-  // for ( const auto& pLight : scene->getAllLights() )
-  // {
-  //              // pLight has type Light*
-  // 		.
-  // 		.
-  // 		.
-  // }
-  return kd(i);
+  for ( const auto& pLight : scene->getAllLights() )
+  {
+    // pLight has type Light*
+    glm::dvec3 L = -pLight->getDirection(i.getT() * r.getDirection() + r.getPosition()); // light direction (light to point)
+    glm::dvec3 R = glm::reflect(-L, i.getN()); // reflection direction (around normal)
+    glm::dvec3 V = -glm::normalize(r.getDirection()); // view direction
+  
+    // in here, we have (diffuse and specular) radiance terms that are per light	
+    // diffuse 
+    glm::dvec3 I_d = this->kd(i) * abs(glm::dot(i.getN(), L)) * r.getAtten(); // note, getN(0) normalizes
+    radiance += I_d;
+
+    // // specular 
+    glm::dvec3 I_s = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i)) * r.getAtten();
+    radiance += I_s;
+  }
+  return radiance;
 }
 
 TextureMap::TextureMap(string filename) {
