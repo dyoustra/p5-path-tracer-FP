@@ -61,8 +61,7 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
     // specular (NOTE: max(0) vs abs is possible here; design choice)
     glm::dvec3 I_s = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i)) * r.getAtten();
 
-
-    radiance += (I_s + I_d) * pLight->distanceAttenuation(P);
+    radiance += (I_s + I_d) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P);
   }
   return radiance;
 }

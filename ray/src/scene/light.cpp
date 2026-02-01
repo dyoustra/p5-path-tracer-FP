@@ -14,8 +14,15 @@ double DirectionalLight::distanceAttenuation(const glm::dvec3 &) const {
 
 glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r,
                                                const glm::dvec3 &p) const {
-  // TODO: YOUR CODE HERE:
-  // You should implement shadow-handling code here.
+  // returns the factor by which the light is attenuated due to shadows from DIRECTIONAL lights
+  // NOTE: i dont use r at all in this function...this may not be correct.
+
+  ray shadowRay = get_shadow_ray(p); 
+  isect i; 
+  if (scene->intersect(shadowRay, i)) {
+    const Material& m = i.getMaterial();
+    return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0); // in shadow
+  }
   return glm::dvec3(1.0, 1.0, 1.0);
 }
 
@@ -40,11 +47,22 @@ glm::dvec3 PointLight::getDirection(const glm::dvec3 &P) const {
   return glm::normalize(position - P);
 }
 
-glm::dvec3 PointLight::shadowAttenuation(const ray &r,
-                                         const glm::dvec3 &p) const {
-  // TODO: YOUR CODE HERE:
-  // You should implement shadow-handling code here.
-  return glm::dvec3(1, 1, 1);
+glm::dvec3 PointLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) const {
+  // create a shadow ray from p to the light 
+  ray shadowRay = get_shadow_ray(p); 
+  double light_distance = glm::length(this->position - p);
+  double max_t = light_distance / glm::length(shadowRay.getDirection());
+  isect i;
+
+  if (scene->intersect(shadowRay, i)) {
+    if (i.getT() < max_t) { 
+      // intersection is between point and light
+      const Material& m = i.getMaterial();
+      return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0);
+    }
+  }
+
+  return glm::dvec3(1.0, 1.0, 1.0);                          
 }
 
 #define VERBOSE 0
