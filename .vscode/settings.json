@@ -2,7 +2,8 @@
     "cmake.cmakePath": "/opt/homebrew/bin/cmake",
     "cmake.sourceDirectory": "${workspaceFolder}/ray",
     "cmake.buildDirectory": "${workspaceFolder}/ray/build",
-    "cmake.configureArgs": ["-DBUILD_TESTS=ON"],
+    "cmake.configureArgs": ["-DBUILD_TESTS=ON", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"],
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/ray/build/compile_commands.json",
     "files.associations": {
         "README": "plaintext",
         "string": "cpp",
