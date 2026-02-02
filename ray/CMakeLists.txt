@@ -24,3 +24,10 @@ ADD_SUBDIRECTORY(src)
 IF(EXISTS ${CMAKE_SOURCE_DIR}/sln/CMakeLists.txt)
 	ADD_SUBDIRECTORY(sln)
 ENDIF()
+
+# Testing
+option(BUILD_TESTS "Build unit tests" ON)
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

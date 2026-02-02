@@ -26,6 +26,32 @@
             "externalConsole": false,
             "MIMode": "lldb",
             "preLaunchTask": "build"
+        },
+        {
+            "name": "Run All Tests",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/ray/build/bin/ray_tests",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/ray",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "lldb",
+            "preLaunchTask": "build"
+        },
+        {
+            "name": "Run Filtered Tests",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/ray/build/bin/ray_tests",
+            "args": ["--gtest_filter=${input:testFilter}"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/ray",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "lldb",
+            "preLaunchTask": "build"
         }
     ],
     "inputs": [
@@ -39,6 +65,12 @@
             "type": "promptString",
             "description": "Output file",
             "default": "output.png"
+        },
+        {
+            "id": "testFilter",
+            "type": "promptString",
+            "description": "Test filter (e.g., Sphere*, *Shadow*)",
+            "default": "*"
         }
     ]
 }
