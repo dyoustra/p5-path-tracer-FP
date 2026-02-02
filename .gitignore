@@ -2,3 +2,4 @@ build
 **/.DS_Store
 ray/third-party
 .idea
+**/CLAUDE.md
