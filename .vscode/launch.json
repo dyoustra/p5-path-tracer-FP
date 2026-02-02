@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Build and Run Ray Tracer",
+            "name": "Run GUI",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/ray/build/bin/ray",
@@ -13,6 +13,32 @@
             "externalConsole": false,
             "MIMode": "lldb",
             "preLaunchTask": "build"
+        },
+        {
+            "name": "Run Command Line",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/ray/build/bin/ray",
+            "args": ["scenes/.legacyformat/${input:sceneFile}.ray", "${input:outputFile}"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "lldb",
+            "preLaunchTask": "build"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "sceneFile",
+            "type": "promptString",
+            "description": "Scene (e.g., simple/box)"
+        },
+        {
+            "id": "outputFile",
+            "type": "promptString",
+            "description": "Output file",
+            "default": "output.png"
         }
     ]
 }
