@@ -21,7 +21,7 @@ glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r,
   isect i; 
   if (scene->intersect(shadowRay, i)) {
     const Material& m = i.getMaterial();
-    return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0); // in shadow
+    return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0); // in shadow, unless it's transmissive, then it's the transmissive color
   }
   return glm::dvec3(1.0, 1.0, 1.0);
 }
@@ -49,16 +49,16 @@ glm::dvec3 PointLight::getDirection(const glm::dvec3 &P) const {
 
 glm::dvec3 PointLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) const {
   // create a shadow ray from p to the light 
-  ray shadowRay = get_shadow_ray(p); 
-  double light_distance = glm::length(this->position - p);
+  ray shadowRay = get_shadow_ray(p);
+  double light_distance = glm::length(this->position - p); // distance from point to light
   double max_t = light_distance / glm::length(shadowRay.getDirection());
   isect i;
 
   if (scene->intersect(shadowRay, i)) {
-    if (i.getT() < max_t) { 
-      // intersection is between point and light
+    if (i.getT() < max_t) {
+      // intersection is between point and light, not after the light source
       const Material& m = i.getMaterial();
-      return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0);
+      return m.Trans() ? m.kt(i) : glm::dvec3(0.0, 0.0, 0.0); // in shadow, unless it's transmissive, then it's the transmissive color
     }
   }
 

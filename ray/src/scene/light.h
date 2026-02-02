@@ -27,7 +27,7 @@ protected:
   glm::dvec3 color;
 
   ray get_shadow_ray(const glm::dvec3 &point) const {
-    glm::dvec3 dir = getDirection(point);
+    glm::dvec3 dir = getDirection(point); // P -> L
     glm::dvec3 origin = point + RAY_EPSILON * dir; // avoid self-intersection
     return ray(origin, dir, glm::dvec3(1.0, 1.0, 1.0), ray::SHADOW);
   }
