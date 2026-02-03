@@ -48,6 +48,9 @@ public:
   void setPosition(const glm::dvec3 &pp) { p = pp; }
   void setDirection(const glm::dvec3 &dd) { d = dd; }
 
+  void reflect(isect &i);
+  void refract(isect &i);
+
 private:
   glm::dvec3 p; // origin point of the ray
   glm::dvec3 d; // direction of the ray (should be normalized?)

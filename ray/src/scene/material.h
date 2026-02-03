@@ -246,7 +246,7 @@ private:
 
   bool _refl;  // specular reflector?
   bool _trans; // specular transmitter?
-  bool _recur; // either one
+  bool _recur; // the material is reflective or transmissive
   bool _spec;  // any kind of specular? (specular or reflection)
   bool _both;  // reflection and transmission (reflects and transmits light)
 

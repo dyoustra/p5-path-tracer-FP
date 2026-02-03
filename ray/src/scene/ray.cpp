@@ -31,3 +31,15 @@ ray &ray::operator=(const ray &other) {
 glm::dvec3 ray::at(const isect &i) const { return at(i.getT()); }
 
 thread_local unsigned int ray_thread_id = 0;
+
+void ray::reflect(isect &i) {
+  // ray is INCOMING to i, we reflect and modify to become the OUTGOING reflected ray
+  // r = 2(L . N)N - L  
+  glm::dvec3 N = i.getN();
+  glm::dvec3 L = glm::normalize(this->d);
+  glm::dvec3 R = glm::normalize(L - 2.0 * glm::dot(L, N) * N);
+  this->d = R; 
+  this->p = this->at(i) + RAY_EPSILON * R; // move origin a bit to avoid self-intersection
+  this->t = REFLECTION;
+  this->atten *= i.getMaterial().kr(i); // attenuate by the reflective color
+}

@@ -86,6 +86,10 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
     // 4. Optimization: Use thresh to skip rays whose contribution is negligible
     // * DONE 5. Add support for cubeMap
 glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
+  if (depth < 0) {
+    return glm::dvec3(0.0, 0.0, 0.0);
+  }
+
   isect i;
   glm::dvec3 colorC;
 #if VERBOSE
@@ -105,8 +109,23 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     // contributions from reflected and refracted rays.
 
     const Material &m = i.getMaterial();
-    colorC = m.shade(scene.get(), r, i);
+    colorC = m.shade(scene.get(), r, i); // I_phong (see equations.pdf Raytracing Model)
+    
+    if (m.Refl()) {
+      // reflections
+      double dummy; // per convention in trace()...not sure what this is for yet
+      ray reflected_ray = r;
+      reflected_ray.reflect(i);
+      glm::dvec3 I_reflect = traceRay(reflected_ray, thresh, depth - 1, dummy);
+      colorC += m.kr(i) * I_reflect;
+    }
 
+    if (m.Trans()) {
+      // refractions
+      // double dummy; // per convention in trace()...not sure what this is for yet
+      // glm::dvec3 I_transmit = traceRay(r.refract(i), thresh, depth - 1, dummy);
+      // colorC += m.kt(i) * I_transmit;
+    }
   } else {
     // No intersection. This ray travels to infinity, so we color
     // it according to the background color (black or cubeMap color)

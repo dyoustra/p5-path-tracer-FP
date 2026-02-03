@@ -35,11 +35,11 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
 
   glm::dvec3 radiance = glm::dvec3(0, 0, 0);
 
-  // ambient (constant for the scene) 
-  radiance += scene->ambient() * this->ka(i);
-
   // emissive
   radiance += this->ke(i);
+  
+  // ambient (constant for the scene) 
+  radiance += scene->ambient() * this->ka(i);
 
   // point of intersection coordinates
   glm::dvec3 P = r.getPosition() + i.getT() * r.getDirection();
