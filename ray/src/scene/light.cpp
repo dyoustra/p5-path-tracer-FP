@@ -12,11 +12,9 @@ double DirectionalLight::distanceAttenuation(const glm::dvec3 &) const {
   return 1.0;
 }
 
-glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r,
-                                               const glm::dvec3 &p) const {
+glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) const {
   // returns the factor by which the light is attenuated due to shadows from DIRECTIONAL lights
   // NOTE: i dont use r at all in this function...this may not be correct.
-
   ray shadowRay = get_shadow_ray(p); 
   isect i; 
   if (scene->intersect(shadowRay, i)) {

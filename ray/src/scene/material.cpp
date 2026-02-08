@@ -41,27 +41,21 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
   // ambient (constant for the scene) 
   radiance += scene->ambient() * this->ka(i);
 
-  // point of intersection coordinates
-  glm::dvec3 P = r.getPosition() + i.getT() * r.getDirection();
+  // intersection point
+  glm::dvec3 P = r.at(i.getT()); 
 
-  // When you're iterating through the lights,
-  // you'll want to use code that looks something
-  // like this:
-  for ( const auto& pLight : scene->getAllLights() )
-  {
+  for ( const auto& pLight : scene->getAllLights() ) {
     // pLight has type Light*
     glm::dvec3 L = -pLight->getDirection(P); // light direction (light to point)
     glm::dvec3 R = glm::reflect(L, i.getN()); // reflection direction (around normal)
     glm::dvec3 V = -glm::normalize(r.getDirection()); // view direction
   
-    // in here, we have (diffuse and specular) radiance terms that are per light	
-    // diffuse 
-    glm::dvec3 I_d = this->kd(i) * abs(glm::dot(i.getN(), L)) * r.getAtten(); // note, getN(0) normalizes
+    glm::dvec3 diffuse = this->kd(i) * abs(glm::dot(i.getN(), L)); // note, getN(0) normalizes
     
-    // specular (NOTE: max(0) vs abs is possible here; design choice)
-    glm::dvec3 I_s = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i)) * r.getAtten();
+    // NOTE: max(0) vs abs is possible here; design choice)
+    glm::dvec3 specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
 
-    radiance += (I_s + I_d) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P) * pLight->getColor();
+    radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P);
   }
   return radiance;
 }
