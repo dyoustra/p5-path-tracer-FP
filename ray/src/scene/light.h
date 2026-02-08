@@ -26,11 +26,15 @@ protected:
 
   glm::dvec3 color;
 
-  ray get_shadow_ray(const glm::dvec3 &point) const {
-    glm::dvec3 dir = getDirection(point); // P -> L
-    glm::dvec3 origin = point + RAY_EPSILON * dir; // avoid self-intersection
+  ray getShadowRay(const glm::dvec3 &point, const ray &r) const {
+    /*Returns a ray from the point to the light source, for shadow checking purposes.
+      Offsets in negative r direction to avoid self-intersection. */
+    glm::dvec3 dir = getDirection(point); // P -> L, already normalized elsewhere
+    glm::dvec3 origin = point + RAY_EPSILON * -glm::normalize(r.getDirection()); // avoid self-intersection
     return ray(origin, dir, glm::dvec3(1.0, 1.0, 1.0), ray::SHADOW);
   }
+
+  const double getDistanceInObject(Scene* scene, const ray &r, const isect &entry) const;
 
 public:
   virtual void glDrawLight([[maybe_unused]] GLenum lightID) const {}

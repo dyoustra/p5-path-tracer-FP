@@ -50,6 +50,7 @@ public:
 
   void reflect(isect &i);
   void refract(isect &i);
+  void epsilonOffset(const glm::dvec3 &dir);
 
 private:
   glm::dvec3 p; // origin point of the ray
@@ -96,6 +97,8 @@ public:
     setBary(glm::dvec3(alpha, beta, gamma));
   }
   const Material &getMaterial() const;
+
+  const SceneObject *getObject() const { return obj; }
 
 private:
   void copyFromOther(const isect &other) {

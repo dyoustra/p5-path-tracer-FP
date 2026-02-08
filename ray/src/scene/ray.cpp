@@ -43,3 +43,7 @@ void ray::reflect(isect &i) {
   this->t = REFLECTION;
   this->atten *= i.getMaterial().kr(i); // attenuate by the reflective color
 }
+
+void ray::epsilonOffset(const glm::dvec3 &dir) {
+  p += RAY_EPSILON * glm::normalize(dir);
+}
