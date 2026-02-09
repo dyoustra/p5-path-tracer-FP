@@ -45,10 +45,5 @@ void PointLight::glDrawLight() const {}
 void PointLight::glDrawLight(unsigned int) const {}
 void Scene::glDraw(int, bool, bool) const {}
 
-// BoundingBox stubs
-BoundingBox::BoundingBox() : bmin(glm::dvec3(0)), bmax(glm::dvec3(0)), bEmpty(true) {}
-void BoundingBox::merge(const BoundingBox&) {}
-bool BoundingBox::intersect(const ray&, double&, double&) const { return false; }
-
 // Image loading stub - not needed for unit tests
 std::vector<uint8_t> readImage(const char*, int&, int&) { return {}; }
