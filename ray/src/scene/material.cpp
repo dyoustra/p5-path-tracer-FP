@@ -50,7 +50,7 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
     glm::dvec3 R = glm::reflect(L, i.getN()); // reflection direction (around normal)
     glm::dvec3 V = -glm::normalize(r.getDirection()); // view direction
   
-    glm::dvec3 diffuse = this->kd(i) * abs(glm::dot(i.getN(), L)); // note, getN(0) normalizes
+    glm::dvec3 diffuse = this->kd(i) * abs(glm::dot(i.getN(), L)); // note, getN(0) normalizes. We abs value the diffuse component. if having issues, try clamping.
     
     // NOTE: max(0) vs abs is possible here; design choice)
     glm::dvec3 specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
