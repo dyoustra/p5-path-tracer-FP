@@ -121,9 +121,10 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
 
     if (m.Trans()) {
       // refractions
-      // double dummy; // per convention in trace()...not sure what this is for yet
-      // glm::dvec3 I_transmit = traceRay(r.refract(i), thresh, depth - 1, dummy);
-      // colorC += m.kt(i) * I_transmit;
+      double dummy; // per convention in trace()...not sure what this is for yet
+      ray refracted_ray = r.refract(i);
+      glm::dvec3 I_transmit = traceRay(refracted_ray, thresh, depth - 1, dummy);
+      colorC += m.kt(i) * I_transmit;
     }
   } else {
     // No intersection. This ray travels to infinity, so we color
