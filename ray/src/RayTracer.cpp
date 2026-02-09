@@ -80,7 +80,7 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
 // Do recursive ray tracing! You'll want to insert a lot of code here (or places
 // called from here) to handle reflection, refraction, etc etc.
 // Steps:
-    // 1. Depth termination (stop recursion)
+    // * DONE 1. Depth termination (stop recursion)
     // 2. Recursive reflection (look at properties of the material)
     // 3. Recursive refraction (look at properties of the material)
     // 4. Optimization: Use thresh to skip rays whose contribution is negligible
@@ -114,8 +114,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     if (m.Refl()) {
       // reflections
       double dummy; // per convention in trace()...not sure what this is for yet
-      ray reflected_ray = r;
-      reflected_ray.reflect(i);
+      ray reflected_ray = r.reflect(i);
       glm::dvec3 I_reflect = traceRay(reflected_ray, thresh, depth - 1, dummy);
       colorC += m.kr(i) * I_reflect;
     }

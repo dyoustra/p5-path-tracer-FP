@@ -32,16 +32,17 @@ glm::dvec3 ray::at(const isect &i) const { return at(i.getT()); }
 
 thread_local unsigned int ray_thread_id = 0;
 
-void ray::reflect(isect &i) {
-  // ray is INCOMING to i, we reflect and modify to become the OUTGOING reflected ray
-  // r = 2(L . N)N - L  
+ray ray::reflect(isect &i) {
   glm::dvec3 N = i.getN();
-  glm::dvec3 L = glm::normalize(this->d);
-  glm::dvec3 R = glm::normalize(L - 2.0 * glm::dot(L, N) * N);
-  this->d = R; 
-  this->p = this->at(i) + RAY_EPSILON * R; // move origin a bit to avoid self-intersection
-  this->t = REFLECTION;
-  this->atten *= i.getMaterial().kr(i); // attenuate by the reflective color
+  glm::dvec3 W_in = glm::normalize(this->d);
+  // now compute I - (2 * nn^T), which will be a 3x3 matrix 
+  glm::mat3x3 reflectMat = glm::mat3x3(1.0);
+  reflectMat -= (2.0 * glm::outerProduct(N, N));
+  // apply the reflection matrix to the incoming ray direction
+  glm::dvec3 R = reflectMat * W_in; 
+  ray reflection = ray(this->at(i), R, this->atten, ray::REFLECTION);
+  reflection.epsilonOffset(R);
+  return reflection;
 }
 
 void ray::epsilonOffset(const glm::dvec3 &dir) {
