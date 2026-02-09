@@ -5,3 +5,4 @@ ray/third-party
 **/CLAUDE.md
 *.png
 *.jpg
+ray/.cache

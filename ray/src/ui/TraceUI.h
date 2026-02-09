@@ -115,8 +115,7 @@ protected:
   bool m_smoothshade = true;   // turn on/off smoothshading?
   bool m_backface = true;      // cull backfaces?
   bool m_usingCubeMap = false; // render with cubemap
-  bool m_internalReflection =
-      true; // Enable reflection inside a translucent object.
+  bool m_internalReflection = true; // Enable reflection inside a translucent object.
   bool m_backfaceSpecular = false; // Enable specular component even seeing
                                    // through the back of a translucent object.
 
