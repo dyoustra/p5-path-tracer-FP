@@ -53,11 +53,12 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
     glm::dvec3 diffuse = this->kd(i) * abs(glm::dot(i.getN(), L)); // note, getN(0) normalizes. We abs value the diffuse component. if having issues, try clamping.
 
     // NOTE: max(0) vs abs is possible here; design choice)
-    // Only compute specular for primary (VISIBILITY) rays - reflected rays shouldn't show specular highlights
+    // // Only compute specular for primary (VISIBILITY) rays - reflected rays shouldn't show specular highlights
+    // Reference solution computes specular for all rays. as such, we do not check ray type to match reference solution.
     glm::dvec3 specular = glm::dvec3(0.0);
-    if (r.type() == ray::VISIBILITY) {
+    // if (r.type() == ray::VISIBILITY) {
       specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
-    }
+    // }
 
     radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P);
   }
