@@ -669,7 +669,7 @@ def main():
         "--scenes",
         metavar="DIRECTORY",
         help="Directory that stores scene JSON files.",
-        default="assets/scenes",
+        default="../scenes",
     )
     parser.add_argument(
         "--out", metavar="DIRECTORY", help="Output directory", default="raycheck.out"
