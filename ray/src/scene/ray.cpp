@@ -48,7 +48,6 @@ ray ray::reflect(isect &i) {
 
 ray ray::refract(isect &i) {
   // returns the refraction of the ray at the i intersection
-  printf("refracting\n");
   /*
   From a conversation with chat:
     When light crosses boundary:
