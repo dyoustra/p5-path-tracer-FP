@@ -1,0 +1,61 @@
+
+This file reports differences between the images created by your raytracer and
+those created by the reference raytracer. These results are in a comma-separated
+value format. The columns are
+
+test-name, ssim-value, rmsd-value
+
+RMSD is the root-mean-squared-difference, a measure of difference between 
+two images. Two identical images have an RMSD of 0, and it increases to a
+max of 1.0 for maximally different images.
+
+SSIM is the mean structural-similarity index. This is a simple statistical
+metric of how perceptually-similar two images are. It is a number between 0 
+and 1, where two identical images have an SSIM of 1.
+
+No single image difference metric is perfect, and Whitted-style raytracers
+without global illumination (including the reference raytracer) do not have a
+single correct solution. There is no cutoff value past which an image is
+unambiguously "correct". Do not use these numbers alone to decide whether your
+raytracer is producing correct output.
+
+You can view visualizations of the SSIM error in the montage directory. Once you
+believe your raytracer is correctly rendering a scene (which will often be at
+nonzero error values for complex scenes), you may copy the line for that test
+from this file into a file called cutoffs.csv, located in the same directory as
+raycheck.py.
+
+raycheck.py will use cutoffs.csv to determine whether a test has regressed. If
+the SSIM or RMSD value for a test is worse than the cutoff stored in
+cutoffs.csv, raycheck.py will print a warning. You can use this to quickly
+determine if your raytracer is failing scenes that it was previously rendering
+correctly.
+
+To suppress this message, pass the --i-understand-that-image-metrics-are-not-perfect
+flag to the raycheck script.
+
+
+objmesh_hotel, 0.000000, 1.000000
+trimesh_dragon, 0.000000, 1.000000
+trimesh_dragon1, 0.000000, 1.000000
+trimesh_dragon2, 0.000000, 1.000000
+trimesh_trimesh3, 0.000000, 1.000000
+objmesh_shell, 0.640280, 0.351987
+objmesh_zpoly, 0.683546, 0.115907
+objmesh_sier, 0.716879, 0.237330
+simple_sphere_refract3, 0.868746, 0.103206
+simple_sphere_refract4, 0.889715, 0.070002
+simple_sphere_refract6, 0.907001, 0.064298
+simple_sphere_refract, 0.915252, 0.097127
+simple_sphere_refract7, 0.915888, 0.064930
+simple_sphere_refract5, 0.926653, 0.071893
+simple_sphere_refract2, 0.931910, 0.081890
+simple_sphere_refract_simple, 0.934288, 0.110759
+sphere_box, 0.935473, 0.088128
+simple_cylinder_refract, 0.953938, 0.069471
+simple_cylinder_refract_simple, 0.964380, 0.079866
+trimesh_easy5, 0.975114, 0.041785
+trimesh_easy3, 0.976665, 0.067743
+trimesh_easy3a, 0.976665, 0.067743
+trimesh_recurse_depth, 0.976665, 0.067743
+tentacles, 0.987668, 0.012813
