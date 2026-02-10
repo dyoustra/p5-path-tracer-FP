@@ -1,12 +1,3 @@
-simple_sphere_refract_simple, 0.934288, 0.110759
-sphere_box, 0.935473, 0.088128
-simple_cylinder_refract, 0.953938, 0.069471
-simple_cylinder_refract_simple, 0.964380, 0.079866
-trimesh_easy5, 0.975114, 0.041785
-trimesh_easy3, 0.976665, 0.067743
-trimesh_easy3a, 0.976665, 0.067743
-trimesh_recurse_depth, 0.976665, 0.067743
-tentacles, 0.987668, 0.012813
 cone, 0.989976, 0.023615
 trans, 0.995904, 0.026272
 trimesh_turtle, 0.998039, 0.012232

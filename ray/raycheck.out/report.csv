@@ -50,3 +50,12 @@ simple_sphere_refract, 0.915252, 0.097127
 simple_sphere_refract7, 0.915888, 0.064930
 simple_sphere_refract5, 0.926653, 0.071893
 simple_sphere_refract2, 0.931910, 0.081890
+simple_sphere_refract_simple, 0.934288, 0.110759
+sphere_box, 0.935473, 0.088128
+simple_cylinder_refract, 0.953938, 0.069471
+simple_cylinder_refract_simple, 0.964380, 0.079866
+trimesh_easy5, 0.975114, 0.041785
+trimesh_easy3, 0.976665, 0.067743
+trimesh_easy3a, 0.976665, 0.067743
+trimesh_recurse_depth, 0.976665, 0.067743
+tentacles, 0.987668, 0.012813
