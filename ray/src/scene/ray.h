@@ -49,7 +49,7 @@ public:
   void setDirection(const glm::dvec3 &dd) { d = dd; }
 
   ray reflect(isect &i);
-  void refract(isect &i);
+  ray refract(isect &i);
   void epsilonOffset(const glm::dvec3 &dir);
 
 private:

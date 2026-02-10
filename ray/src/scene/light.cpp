@@ -38,6 +38,7 @@ glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r, const glm::dvec3 &p
   ray shadowRay = getShadowRay(p, r); 
   isect i; 
   glm::dvec3 atten = glm::dvec3(1.0, 1.0, 1.0);
+
   if (scene->intersect(shadowRay, i)) {
     // calculate kt^d for transmissive objects
     double d = getDistanceInObject(scene, shadowRay, i);

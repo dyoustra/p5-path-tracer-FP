@@ -114,15 +114,18 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     if (m.Refl()) {
       // reflections
       double dummy; // per convention in trace()...not sure what this is for yet
-      ray reflected_ray = r.reflect(i);
-      glm::dvec3 I_reflect = traceRay(reflected_ray, thresh, depth - 1, dummy);
+      ray reflection = r.reflect(i);
+      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
       colorC += m.kr(i) * I_reflect;
     }
 
     if (m.Trans()) {
       // refractions
-      // double dummy; // per convention in trace()...not sure what this is for yet
-      // glm::dvec3 I_transmit = traceRay(r.refract(i), thresh, depth - 1, dummy);
+      double dummy; // per convention in trace()...not sure what this is for yet
+      // ray refraction = r.refract(i);
+      // printf("1\n");
+      // glm::dvec3 I_transmit = traceRay(refraction, thresh, depth - 1, dummy);
+      // printf("2\n");
       // colorC += m.kt(i) * I_transmit;
     }
   } else {
@@ -131,11 +134,11 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     
     // * DONE Add CubeMap support here. (added, if getCubeMap() and getColor work)
     // if cubeMap is enabled, we return the color of the cubeMap
-    if (traceUI->cubeMap()) {
-      colorC = traceUI->getCubeMap()->getColor(r);
-    } else { // return black if cubeMap is not enabled
-      colorC = glm::dvec3(0.0, 0.0, 0.0);
-    }
+    // if (traceUI->cubeMap()) {
+    //   colorC = traceUI->getCubeMap()->getColor(r);
+    // } else { // return black if cubeMap is not enabled
+    //   colorC = glm::dvec3(0.0, 0.0, 0.0);
+    // }
   }
 #if VERBOSE
   std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
