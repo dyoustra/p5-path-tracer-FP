@@ -53,11 +53,11 @@ glm::dvec3 DirectionalLight::shadowAttenuation(const ray &r, const glm::dvec3 &p
           std::pow(m.kt(i).b, d)
       );
       atten *= transmittance;
-    }
 
-    // recursively shoot another shadow ray from the exit point
-    glm::dvec3 exitPoint = shadowRay.at(i.getT()) + d * shadowRay.getDirection();
-    atten *= shadowAttenuation(r, exitPoint);
+      // recursively shoot another shadow ray from the exit point
+      glm::dvec3 exitPoint = shadowRay.at(i.getT()) + d * shadowRay.getDirection();
+      atten *= shadowAttenuation(r, exitPoint);
+    }
   }
   return atten;
 }
@@ -113,15 +113,15 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) cons
           std::pow(m.kt(i).b, d)
       );
       atten *= transmittance;
-    }
 
-    // recursively shoot another shadow ray from the exit point
-    glm::dvec3 exitPoint = shadowRay.at(i.getT()) + d * shadowRay.getDirection();
-    atten *= shadowAttenuation(r, exitPoint);
+      // recursively shoot another shadow ray from the exit point
+      glm::dvec3 exitPoint = shadowRay.at(i.getT()) + d * shadowRay.getDirection();
+      atten *= shadowAttenuation(r, exitPoint);
+    }
   }
   return atten;
 }
-  
+
 
 #define VERBOSE 0
 
