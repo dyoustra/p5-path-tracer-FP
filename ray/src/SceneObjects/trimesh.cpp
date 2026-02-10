@@ -104,7 +104,27 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   if (!intersect) {
     return false;
   }
+
+  // set intersection information
   i.setT(t);
+  i.setObject(this->parent);
+
+  // NORMAL CALCULATION
+  glm::dvec3 finalNormal = this->normal;
+  if (this->parent->vertNorms && !this->parent->normals.empty()) {
+    // barycentric interpolation of vertex normals 
+    double areaABC = glm::length(glm::cross(B - A, C - A));
+    double areaPBC = glm::length(glm::cross(B - P, C - P));
+    double areaPCA = glm::length(glm::cross(C - P, A - P));
+    double alpha = areaPBC / areaABC;
+    double beta = areaPCA / areaABC;
+    double gamma = 1.0 - alpha - beta;
+    finalNormal = alpha * this->parent->normals[this->ids[0]] + 
+                              beta  * this->parent->normals[this->ids[1]] + 
+                              gamma * this->parent->normals[this->ids[2]];
+  }
+  i.setN(glm::normalize(finalNormal));
+
   // To determine the color of an intersection, use the following rules:
   if (!this->parent->uvCoords.empty()) {
     /*
@@ -112,7 +132,16 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
        the UV coordinates of the three vertices of the face, then assign it to
        the intersection using i.setUVCoordinates().
     */
-   return false;
+    double areaABC = glm::length(glm::cross(B - A, C - A));
+    double areaPBC = glm::length(glm::cross(B - P, C - P));
+    double areaPCA = glm::length(glm::cross(C - P, A - P));
+    double alpha = areaPBC / areaABC;
+    double beta = areaPCA / areaABC;
+    double gamma = 1.0 - alpha - beta;
+    glm::dvec2 uv = alpha * this->parent->uvCoords[this->ids[0]] + 
+                    beta  * this->parent->uvCoords[this->ids[1]] + 
+                    gamma * this->parent->uvCoords[this->ids[2]];
+    i.setUVCoordinates(uv);
   } else if (!this->parent->vertColors.empty()) { // check that this is else if and not just if
     /*
      - Otherwise, if the parent mesh has non-empty `vertexColors`,
@@ -121,15 +150,23 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
        diffuse color of this material to the interpolated color, and then 
        assign this material to the intersection.
     */
-   return false;
+    double areaABC = glm::length(glm::cross(B - A, C - A));
+    double areaPBC = glm::length(glm::cross(B - P, C - P));
+    double areaPCA = glm::length(glm::cross(C - P, A - P));
+    double alpha = areaPBC / areaABC;
+    double beta = areaPCA / areaABC;
+    double gamma = 1.0 - alpha - beta;
+    glm::dvec3 color = alpha * this->parent->vertColors[this->ids[0]] + 
+                       beta  * this->parent->vertColors[this->ids[1]] + 
+                       gamma * this->parent->vertColors[this->ids[2]];
+    Material m = this->parent->getMaterial();
+    m.setDiffuse(color);
+    i.setMaterial(m);
   } else {
     // - If neither is true, assign the parent's material to the intersection.
     i.setMaterial(this->parent->getMaterial()); 
   }
-  i.setN(this->normal);
-  i.setObject(this->parent);
  
-
   return true;
 }
 
