@@ -124,7 +124,21 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
       double dummy; // per convention in trace()...not sure what this is for yet
       ray refracted_ray = r.refract(i);
       glm::dvec3 I_transmit = traceRay(refracted_ray, thresh, depth - 1, dummy);
-      colorC += m.kt(i) * I_transmit;
+
+      // Apply Beer's law attenuation (kt^d) when exiting the material
+      // When exiting, i.getT() is the distance traveled through the material
+      bool entering = glm::dot(r.getDirection(), i.getN()) < 0;
+      if (entering) {
+        colorC += I_transmit;  // Attenuation will be applied at exit
+      } else {
+        // Exiting: apply kt^d where d is distance through material
+        double d = i.getT();
+        glm::dvec3 attenuation = glm::dvec3(
+            std::pow(m.kt(i).r, d),
+            std::pow(m.kt(i).g, d),
+            std::pow(m.kt(i).b, d));
+        colorC += attenuation * I_transmit;
+      }
     }
   } else {
     // No intersection. This ray travels to infinity, so we color
