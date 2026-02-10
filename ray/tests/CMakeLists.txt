@@ -15,10 +15,10 @@ FetchContent_MakeAvailable(googletest)
 set(RAY_SRC_DIR ${CMAKE_SOURCE_DIR}/src)
 
 # Gather source files for ray_lib (excluding main.cpp and ui/)
-file(GLOB RAY_SCENE_SOURCES ${RAY_SRC_DIR}/scene/*.cpp)
+file(GLOB RAY_SCENE_SOURCES ${RAY_SRC_DIR}/scene/*.cpp ${RAY_SRC_DIR}/scene/*.cc)
 file(GLOB RAY_OBJECTS_SOURCES ${RAY_SRC_DIR}/SceneObjects/*.cpp)
 file(GLOB RAY_PARSER_SOURCES ${RAY_SRC_DIR}/parser/*.cpp)
-file(GLOB RAY_FILEIO_SOURCES ${RAY_SRC_DIR}/fileio/*.cpp)
+file(GLOB RAY_FILEIO_SOURCES ${RAY_SRC_DIR}/fileio/*.cpp ${RAY_SRC_DIR}/fileio/*.cc)
 file(GLOB RAY_ROOT_SOURCES ${RAY_SRC_DIR}/*.cpp)
 
 # Remove main.cpp from root sources

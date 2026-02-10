@@ -28,6 +28,26 @@
             "preLaunchTask": "build"
         },
         {
+            "name": "Run Command Line (with params)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/ray/build/bin/ray",
+            "args": [
+                "-r", "${input:recursionDepth}",
+                "-w", "${input:imageWidth}",
+                "-j", "scene-params/${input:jsonConfig}.json",
+                // "-c", "${input:cubemapFile}",
+                "scenes/.legacyformat/${input:sceneFileParams}.ray",
+                "${input:outputFileParams}"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "lldb",
+            "preLaunchTask": "build"
+        },
+        {
             "name": "Run All Tests",
             "type": "cppdbg",
             "request": "launch",
@@ -58,7 +78,7 @@
         {
             "id": "sceneFile",
             "type": "promptString",
-            "description": "Scene (e.g., simple/box)"
+            "description": "Scene (e.g., sphere, reflection)"
         },
         {
             "id": "outputFile",
@@ -71,6 +91,42 @@
             "type": "promptString",
             "description": "Test filter (e.g., Sphere*, *Shadow*)",
             "default": "*"
+        },
+        {
+            "id": "recursionDepth",
+            "type": "promptString",
+            "description": "Recursion depth (-r) for reflections/refractions",
+            "default": "5"
+        },
+        {
+            "id": "imageWidth",
+            "type": "promptString",
+            "description": "Image width (-w) in pixels",
+            "default": "512"
+        },
+        {
+            "id": "jsonConfig",
+            "type": "promptString",
+            "description": "JSON config file (-j), enter 'none' to skip",
+            "default": "none"
+        },
+        {
+            "id": "cubemapFile",
+            "type": "promptString",
+            "description": "Cubemap file (-c), enter 'none' to skip",
+            "default": "none"
+        },
+        {
+            "id": "sceneFileParams",
+            "type": "promptString",
+            "description": "Scene file (e.g., sphere, reflection)",
+            "default": "sphere"
+        },
+        {
+            "id": "outputFileParams",
+            "type": "promptString",
+            "description": "Output file",
+            "default": "output.png"
         }
     ]
 }

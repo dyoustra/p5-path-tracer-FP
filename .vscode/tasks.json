@@ -32,6 +32,81 @@
                 "isDefault": true
             },
             "problemMatcher": []
+        },
+        {
+            "label": "run-yours",
+            "type": "shell",
+            "command": "./ray/build/bin/ray",
+            "args": [
+                "-r", "${input:recursionDepth}",
+                "-w", "${input:imageWidth}",
+                "-j", "scene-params/${input:jsonConfig}.json",
+                "scenes/.legacyformat/${input:sceneFileParams}.ray",
+                "${input:outputFileParams}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": ["build"],
+            "problemMatcher": []
+        },
+        {
+            "label": "run-reference",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "DYLD_LIBRARY_PATH=$(brew --prefix fltk@1.3)/lib:$DYLD_LIBRARY_PATH ./macos-arm/ray-solution -r ${input:recursionDepth} -w ${input:imageWidth} -j ../scene-params/${input:jsonConfig}.json ../scenes/.legacyformat/${input:sceneFileParams}.ray ../reference_output.png"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/reference-binaries"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "compare-with-reference",
+            "dependsOn": ["run-yours", "run-reference"],
+            "dependsOrder": "sequence",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "build-and-run-reference",
+            "dependsOn": ["build", "run-reference"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "recursionDepth",
+            "type": "promptString",
+            "description": "Recursion depth (-r)",
+            "default": "5"
+        },
+        {
+            "id": "imageWidth",
+            "type": "promptString",
+            "description": "Image width (-w)",
+            "default": "512"
+        },
+        {
+            "id": "jsonConfig",
+            "type": "promptString",
+            "description": "JSON config file (-j), enter 'none' to skip",
+            "default": "none"
+        },
+        {
+            "id": "sceneFileParams",
+            "type": "promptString",
+            "description": "Scene file (e.g., sphere, reflection)",
+            "default": "sphere"
+        },
+        {
+            "id": "outputFileParams",
+            "type": "promptString",
+            "description": "Output file",
+            "default": "output.png"
         }
     ]
 }

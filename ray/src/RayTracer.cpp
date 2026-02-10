@@ -114,8 +114,8 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     if (m.Refl()) {
       // reflections
       double dummy; // per convention in trace()...not sure what this is for yet
-      ray reflected_ray = r.reflect(i);
-      glm::dvec3 I_reflect = traceRay(reflected_ray, thresh, depth - 1, dummy);
+      ray reflection = r.reflect(i);
+      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
       colorC += m.kr(i) * I_reflect;
     }
 
@@ -132,11 +132,11 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     
     // * DONE Add CubeMap support here. (added, if getCubeMap() and getColor work)
     // if cubeMap is enabled, we return the color of the cubeMap
-    if (traceUI->cubeMap()) {
-      colorC = traceUI->getCubeMap()->getColor(r);
-    } else { // return black if cubeMap is not enabled
-      colorC = glm::dvec3(0.0, 0.0, 0.0);
-    }
+    // if (traceUI->cubeMap()) {
+    //   colorC = traceUI->getCubeMap()->getColor(r);
+    // } else { // return black if cubeMap is not enabled
+    //   colorC = glm::dvec3(0.0, 0.0, 0.0);
+    // }
   }
 #if VERBOSE
   std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
@@ -306,16 +306,54 @@ int RayTracer::aaImage() {
   if (!traceUI->aaSwitch()) {
     return 0;
   }
-  // TIP: samples and aaThresh have been synchronized with TraceUI by
-  //      RayTracer::traceSetup() function
-  // We're doing adaptive super sampling: divide each pixel into TraceUI.getSuperSamples(),
-  // trace each of the sub-pixels, and average the results.
-  // But, the adaptive part means we do that expensive super sampling ONLY if the difference
-  // in color between neighboring pixels is greater than TraceUI.getAaThreshold().
-  // If so, we do the supersampling, tracing a n x n grid of sub-pixels,
-  // averaging the results, and overwriting the original pixel color with the averaged result.
-  // We then return the number of pixels that were anti-aliased. (for internal purposes, result not used by).
-  return 0;
+  
+  int aaCount = 0;
+  for (int i = 0; i < buffer_width; i++) {
+    for (int j = 0; j < buffer_height; j++) {
+        // The "adaptive" part of adaptive super sampling means do expensive super sampling only if the difference
+        // in color between neighboring pixels is greater than TraceUI.getAaThreshold().
+      glm::dvec3 color = getPixel(i, j);
+      bool triggeredAA = false;
+      if (i > 0) {
+        glm::dvec3 colorLeft = getPixel(i - 1, j);
+        if (glm::length(color - colorLeft) > aaThresh) triggeredAA = true;
+      }
+      if (j > 0) {
+        glm::dvec3 colorAbove = getPixel(i, j - 1);
+        if (glm::length(color - colorAbove) > aaThresh) triggeredAA = true;
+      }
+      if (i < buffer_width - 1) {
+        glm::dvec3 colorRight = getPixel(i + 1, j);
+        if (glm::length(color - colorRight) > aaThresh) triggeredAA = true;
+      }
+      if (j < buffer_height - 1) {
+        glm::dvec3 colorBelow = getPixel(i, j + 1);
+        if (glm::length(color - colorBelow) > aaThresh) triggeredAA = true;
+      }
+      
+      if (triggeredAA) {
+        // Divide each pixel into samples x samples grid,
+        // trace each of the sub-pixels, and average the results.
+        // then replace the original pixel color with the averaged result.
+        
+        glm::dvec3 aggregatedColor = glm::dvec3(0.0, 0.0, 0.0);
+        for (int k = 0; k < samples; k++) {
+          for (int l = 0; l < samples; l++) {
+            double x = i + (k + 0.5) / samples;
+            double y = j + (l + 0.5) / samples;
+            // have to normalize x and y to be in the range [0, 1] for trace() (works in buffer coordinates, not pixel coordinates)
+            aggregatedColor += trace(x / buffer_width, y / buffer_height); // trace doesn't write to buffer, tracePixel does
+          }
+        }
+         glm::dvec3 averagedColor = aggregatedColor / (double)(samples * samples);
+         setPixel(i, j, averagedColor);
+         aaCount++;
+      }
+    }
+  }
+
+  // Return the number of pixels that were anti-aliased. for internal purposes, result not used.
+  return aaCount;
 }
 
 // Checks if the rendering process is done.
