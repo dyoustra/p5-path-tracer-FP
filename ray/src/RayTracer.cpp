@@ -132,11 +132,11 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     
     // * DONE Add CubeMap support here. (added, if getCubeMap() and getColor work)
     // if cubeMap is enabled, we return the color of the cubeMap
-    // if (traceUI->cubeMap()) {
-    //   colorC = traceUI->getCubeMap()->getColor(r);
-    // } else { // return black if cubeMap is not enabled
-    //   colorC = glm::dvec3(0.0, 0.0, 0.0);
-    // }
+    if (traceUI->cubeMap()) {
+      colorC = traceUI->getCubeMap()->getColor(r);
+    } else { // return black if cubeMap is not enabled
+      colorC = glm::dvec3(0.0, 0.0, 0.0);
+    }
   }
 #if VERBOSE
   std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
