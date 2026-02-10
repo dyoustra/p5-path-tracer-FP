@@ -1,29 +1,26 @@
 #include "ray.h"
+
 #include "../ui/TraceUI.h"
 #include "material.h"
 #include "scene.h"
 
-const Material &isect::getMaterial() const
-{
+const Material &isect::getMaterial() const {
   return material ? *material : obj->getMaterial();
 }
 
 ray::ray(const glm::dvec3 &pp, const glm::dvec3 &dd, const glm::dvec3 &w,
          RayType tt)
-    : p(pp), d(dd), atten(w), t(tt)
-{
+    : p(pp), d(dd), atten(w), t(tt) {
   TraceUI::addRay(ray_thread_id);
 }
 
-ray::ray(const ray &other) : p(other.p), d(other.d), atten(other.atten), t(other.t)
-{
+ray::ray(const ray &other) : p(other.p), d(other.d), atten(other.atten), t(other.t) {
   TraceUI::addRay(ray_thread_id);
 }
 
 ray::~ray() {}
 
-ray &ray::operator=(const ray &other)
-{
+ray &ray::operator=(const ray &other) {
   p = other.p;
   d = other.d;
   atten = other.atten;
@@ -35,8 +32,7 @@ glm::dvec3 ray::at(const isect &i) const { return at(i.getT()); }
 
 thread_local unsigned int ray_thread_id = 0;
 
-ray ray::reflect(isect &i)
-{
+ray ray::reflect(isect &i) {
   // returns a relection of the ray at the i intersection
   glm::dvec3 N = i.getN();
   glm::dvec3 W_in = glm::normalize(this->d);
@@ -50,8 +46,7 @@ ray ray::reflect(isect &i)
   return reflection;
 }
 
-ray ray::refract(isect &i)
-{
+ray ray::refract(isect &i) {
   // returns the refraction of the ray at the i intersection
   printf("refracting\n");
   /*
@@ -72,12 +67,11 @@ ray ray::refract(isect &i)
   // gather variables
   glm::dvec3 N = glm::normalize(i.getN());
   glm::dvec3 W_in = glm::normalize(this->d);
-  double n1 = 1.0; // assume coming from air
+  double n1 = 1.0;  // assume coming from air
   double n2 = i.getMaterial().index(i);
 
   // orient correctly
-  if (glm::dot(W_in, N) > 0)
-  {
+  if (glm::dot(W_in, N) > 0) {
     // exiting the material, so swap n1/n2 and flip normal
     std::swap(n1, n2);
     N = -N;
@@ -86,11 +80,10 @@ ray ray::refract(isect &i)
   // gather more variables
   assert(n2 > 0);
   double n = n1 / n2;
-  double cos_T1 = -glm::dot(W_in, N); // compute AFTER orienting normal
+  double cos_T1 = -glm::dot(W_in, N);  // compute AFTER orienting normal
 
   // special cases: n1 == n2 || cosT1 == 1 (perpendicular incidence)
-  if ((abs(n1 - n2) < RAY_EPSILON) || (abs(cos_T1 - 1) < RAY_EPSILON))
-  {
+  if ((abs(n1 - n2) < RAY_EPSILON) || (abs(cos_T1 - 1) < RAY_EPSILON)) {
     // no refraction, just return the same ray
     ray r = ray(this->at(i), W_in, this->atten, ray::REFRACTION);
     r.epsilonOffset(W_in);
@@ -98,8 +91,7 @@ ray ray::refract(isect &i)
   }
 
   // special case: total internal reflection
-  if ((n * n * (1 - cos_T1 * cos_T1)) > 1.0)
-  { // convince yourself that n^2(1 - cos_T1^2) <==> nsin_T1 > 1 <==> n1sin(T1)/n2 > 1
+  if ((n * n * (1 - cos_T1 * cos_T1)) > 1.0) {  // convince yourself that n^2(1 - cos_T1^2) <==> nsin_T1 > 1 <==> n1sin(T1)/n2 > 1
     // total internal reflection: treat like a reflection instead
     glm::dvec3 R = glm::normalize(W_in - 2.0 * glm::dot(W_in, N) * N);
     ray r = ray(this->at(i), R, this->atten, ray::REFLECTION);
@@ -119,7 +111,6 @@ ray ray::refract(isect &i)
   return refraction;
 }
 
-void ray::epsilonOffset(const glm::dvec3 &dir)
-{
+void ray::epsilonOffset(const glm::dvec3 &dir) {
   p += RAY_EPSILON * glm::normalize(dir);
 }
