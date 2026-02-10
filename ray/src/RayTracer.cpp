@@ -91,7 +91,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
   }
 
   isect i;
-  glm::dvec3 colorC;
+  glm::dvec3 colorC(0.0, 0.0, 0.0);
 #if VERBOSE
   std::cerr << "== current depth: " << depth << std::endl;
 #endif
@@ -110,7 +110,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
 
     const Material &m = i.getMaterial();
     colorC = m.shade(scene.get(), r, i); // I_phong (see equations.pdf Raytracing Model)
-    
+
     if (m.Refl()) {
       // reflections
       double dummy; // per convention in trace()...not sure what this is for yet
