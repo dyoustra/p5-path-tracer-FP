@@ -51,6 +51,8 @@ public:
   ray reflect(isect &i);
   ray refract(isect &i);
   void epsilonOffset(const glm::dvec3 &dir);
+  
+  double getDistanceInObject() const;
 
 private:
   glm::dvec3 p; // origin point of the ray

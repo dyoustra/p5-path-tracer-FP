@@ -13,8 +13,8 @@ using std::min;
 
 class Light : public SceneElement {
 public:
-  virtual glm::dvec3 shadowAttenuation(const ray &r,
-                                       const glm::dvec3 &pos) const = 0;
+  virtual glm::dvec3 shadowAttenuation(const ray &causal_r,
+                                       const glm::dvec3 &pos, const isect &i) const = 0;
   virtual double distanceAttenuation(const glm::dvec3 &P) const = 0;
   virtual glm::dvec3 getColor() const = 0;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const = 0;
@@ -26,11 +26,11 @@ protected:
 
   glm::dvec3 color;
 
-  ray getShadowRay(const glm::dvec3 &point, const ray &r) const {
+  ray getShadowRay(const glm::dvec3 &point, glm::dvec3 offsetDirection) const {
     /*Returns a ray from the point to the light source, for shadow checking purposes.
-      Offsets in negative r direction to avoid self-intersection. */
+      Offsets in direction to avoid self-intersection. */
     glm::dvec3 dir = getDirection(point); // P -> L, already normalized elsewhere
-    glm::dvec3 origin = point + RAY_EPSILON * 100 * -glm::normalize(r.getDirection()); // avoid self-intersection
+    glm::dvec3 origin = point + RAY_EPSILON * 100 * offsetDirection; // avoid self-intersection
     return ray(origin, dir, glm::dvec3(1.0, 1.0, 1.0), ray::SHADOW);
   }
 
@@ -48,8 +48,7 @@ public:
   DirectionalLight(Scene *scene, const glm::dvec3 &orien,
                    const glm::dvec3 &color)
       : Light(scene, color), orientation(glm::normalize(orien)) {}
-  virtual glm::dvec3 shadowAttenuation(const ray &r,
-                                       const glm::dvec3 &pos) const;
+  virtual glm::dvec3 shadowAttenuation(const ray &causal_r, const glm::dvec3 &pos, const isect &i) const;
   virtual double distanceAttenuation(const glm::dvec3 &P) const;
   virtual glm::dvec3 getColor() const;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const;
@@ -72,8 +71,7 @@ public:
         linearTerm(linearAttenuationTerm),
         quadraticTerm(quadraticAttenuationTerm) {}
 
-  virtual glm::dvec3 shadowAttenuation(const ray &r,
-                                       const glm::dvec3 &pos) const;
+  virtual glm::dvec3 shadowAttenuation(const ray &causal_r, const glm::dvec3 &pos, const isect &i) const;
   virtual double distanceAttenuation(const glm::dvec3 &P) const;
   virtual glm::dvec3 getColor() const;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const;

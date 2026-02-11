@@ -146,7 +146,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
               std::pow(m.kt(i).r, d),
               std::pow(m.kt(i).g, d),
               std::pow(m.kt(i).b, d));
-          colorC += attenuation * I_transmit * m.kt(i);
+          colorC += attenuation * I_transmit;
         }
       }
     }

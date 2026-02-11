@@ -32,6 +32,10 @@ glm::dvec3 ray::at(const isect &i) const { return at(i.getT()); }
 
 thread_local unsigned int ray_thread_id = 0;
 
+double ray::getDistanceInObject() const {
+  return 0.0;
+}
+
 ray ray::reflect(isect &i) {
   // returns a relection of the ray at the i intersection
   glm::dvec3 N = i.getN();

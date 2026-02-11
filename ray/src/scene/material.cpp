@@ -60,7 +60,7 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
       specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
     // }
 
-    radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P);
+    radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P, i);
   }
   return radiance;
 }
