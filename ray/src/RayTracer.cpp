@@ -27,7 +27,7 @@ extern TraceUI *traceUI;
 
 // Use this variable to decide if you want to print out debugging messages. Gets
 // set in the "trace single ray" mode in TraceGLWindow, for example.
-bool debugMode = false;
+bool debugMode = true;
 
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
@@ -110,6 +110,10 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
 
     const Material &m = i.getMaterial();
     colorC = m.shade(scene.get(), r, i); // I_phong (see equations.pdf Raytracing Model)
+    if (debugMode) {
+      std::cout << "(traceRay) location: " << r.at(i) << std::endl;
+      std::cout << "(traceRay) type: " << r.type() << std::endl;
+    }
 
     // Check for TIR first by getting the refracted ray
     bool hasTIR = false;
@@ -135,11 +139,14 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
         } else {
           // Exiting: apply kt^d where d is distance through material
           double d = i.getT();
+          if (debugMode) {
+            std::cout << "(traceRay, for refractions) Distance in material: " << d << std::endl;
+          }
           glm::dvec3 attenuation = glm::dvec3(
               std::pow(m.kt(i).r, d),
               std::pow(m.kt(i).g, d),
               std::pow(m.kt(i).b, d));
-          colorC += attenuation * I_transmit;
+          colorC += attenuation * I_transmit * m.kt(i);
         }
       }
     }

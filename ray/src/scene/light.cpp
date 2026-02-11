@@ -6,13 +6,26 @@
 #include <glm/gtx/io.hpp>
 
 using namespace std;
+extern bool debugMode;
 
 const double Light::getDistanceInObject(Scene* scene, const ray &r, const isect &entry) const {
   // returns the distance that ray r travels in the object after entering it at entry
   // does not consider overlapping objects
+  
+  // check if we're already inside the object...
+  if (debugMode) {
+    cout << "Checking distance in object for ray: " << r.getPosition() << " + t * " << r.getDirection() << endl;
+    cout << "Entry point: " << r.at(entry.getT()) << endl;
+  }
+
+  bool inside = glm::dot(r.getDirection(), entry.getN()) < 0;
+
   isect exit;
   ray r_inside = r; // copy ray
   r_inside.setPosition(r.at(entry.getT())); 
+  if (debugMode) {
+    cout << "Ray inside object starts at: " << r_inside.getPosition() << endl;
+  }
   r_inside.epsilonOffset(r.getDirection());
   if (scene->intersect(r_inside, exit)) {
     if (exit.getObject() == entry.getObject()) {
@@ -22,6 +35,51 @@ const double Light::getDistanceInObject(Scene* scene, const ray &r, const isect 
         distance = ||point - origin|| = ||t * direction|| = t * ||direction|| = t (since direction is normalized)
       */
       return exit.getT();
+    }
+  }
+  if (debugMode) {
+    cout << "No exit intersection found for ray inside object." << endl;
+  }
+  return 0; // no exit intersection, so no distance traveled in object
+}
+
+const double Light::getDistanceInObject(Scene* scene, const ray &r, const isect &entry, bool inside) const {
+  // returns the distance that ray r travels in the object after entering it at entry
+  // does not consider overlapping objects
+  
+  // check if we're already inside the object...
+  if (debugMode) {
+    cout << "(getDistance) entry point: " << r.at(entry.getT()) << endl;
+  }
+
+  if (inside) {
+    if (debugMode) {
+      cout << "(getDistance) causal ray is already inside the object" << endl;
+    }
+  }
+
+  isect exit;
+  ray r_inside = ray(r); // copy ray
+  r_inside.setPosition(r.at(entry.getT())); 
+  r_inside.epsilonOffset(r.getDirection());
+  if (debugMode) {
+    cout << "(getDistance) inside ray starts at: " << r_inside.getPosition() << endl;
+  }
+  if (scene->intersect(r_inside, exit)) {
+    if (exit.getObject() == entry.getObject()) {
+      /*
+        origin = entry point + epsilon offset in direction ray
+        point = origin + t * direction 
+        distance = ||point - origin|| = ||t * direction|| = t * ||direction|| = t (since direction is normalized)
+      */
+      return exit.getT();
+    }
+    if (debugMode) {
+      cout << "(getDistance) intersection found but with different object: " << exit.getObject() << endl;
+    }
+  } else {
+    if (debugMode) {
+      cout << "(getDistance) no exit intersection found for ray inside object." << endl;
     }
   }
   return 0; // no exit intersection, so no distance traveled in object
@@ -100,8 +158,24 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) cons
       return atten;
     }
 
+    bool inside = r.type() == ray::REFRACTION;
+    double d; 
+    if (inside) {
+      if (debugMode) {
+        cout << "(shadowAttenuation) causal ray is already inside the object" << endl;
+      }
+      d = glm::length(shadowRay.at(i.getT()) - shadowRay.getPosition());
+    } else {
+      d = getDistanceInObject(scene, shadowRay, i, inside);
+    }
     // calculate kt^d for transmissive objects
-    double d = getDistanceInObject(scene, shadowRay, i);
+    if (debugMode) {
+      cout << "(shadowAttenuation) Shadow Attenuation distance in object: " << d << endl;
+      cout << "(shadowAttenuation) causal ray type: " << r.type() << endl;
+      cout << "(shadowAttenuation) shadowRay start" << shadowRay.getPosition() << endl;
+      cout << "(shadowAttenuation) intersection location: " << shadowRay.at(i.getT()) << endl;
+      cout << "(shadowAttenuation) manual distance: " << glm::length(shadowRay.at(i.getT()) - shadowRay.getPosition()) << endl;
+    }
     const Material& m = i.getMaterial();
     if (!m.Trans()) {
       return glm::dvec3(0.0, 0.0, 0.0); 
@@ -117,6 +191,10 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &r, const glm::dvec3 &p) cons
       // recursively shoot another shadow ray from the exit point
       glm::dvec3 exitPoint = shadowRay.at(i.getT()) + d * shadowRay.getDirection();
       atten *= shadowAttenuation(r, exitPoint);
+    }
+  } else {
+    if (debugMode) {
+      cout << "(shadowAttenuation) no intersection for shadowRay" << endl;
     }
   }
   return atten;
