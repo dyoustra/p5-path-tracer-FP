@@ -36,6 +36,13 @@ bool debugMode = false;
 // initial ray weight of (0.0,0.0,0.0) and an initial recursion depth of 0.
 // * COMPLETE
 glm::dvec3 RayTracer::trace(double x, double y) {
+  // DEBUG: Print depth once to verify command-line parsing
+  static bool printed = false;
+  if (!printed) {
+    std::cerr << "[DEBUG] Recursion depth = " << traceUI->getDepth() << std::endl;
+    printed = true;
+  }
+
   // Clear out the ray cache in the scene for debugging purposes,
   if (TraceUI::m_debug) {
     scene->clearIntersectCache();
