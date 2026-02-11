@@ -1,5 +1,7 @@
 #include "ray.h"
 
+#include <cmath>
+
 #include "../ui/TraceUI.h"
 #include "material.h"
 #include "scene.h"
@@ -86,7 +88,7 @@ ray ray::refract(isect &i) {
   double cos_T1 = -glm::dot(W_in, N);  // compute AFTER orienting normal
 
   // special cases: n1 == n2 || cosT1 == 1 (perpendicular incidence)
-  if ((abs(n1 - n2) < RAY_EPSILON) || (abs(cos_T1 - 1) < RAY_EPSILON)) {
+  if ((std::fabs(n1 - n2) < RAY_EPSILON) || (std::fabs(cos_T1 - 1) < RAY_EPSILON)) {
     // no refraction, just return the same ray
     ray r = ray(this->at(i), W_in, this->atten, ray::REFRACTION);
     r.epsilonOffset(W_in);
