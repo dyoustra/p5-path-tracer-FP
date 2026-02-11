@@ -85,40 +85,32 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
     // 3. Recursive refraction (look at properties of the material)
     // 4. Optimization: Use thresh to skip rays whose contribution is negligible
     // * DONE 5. Add support for cubeMap
+
+/* Desired change: 
+     correctly compute kt^d for refracted rays
+*/
 glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
   if (depth < 0) {
     return glm::dvec3(0.0, 0.0, 0.0);
   }
-
-  isect i;
-  glm::dvec3 colorC(0.0, 0.0, 0.0);
 #if VERBOSE
   std::cerr << "== current depth: " << depth << std::endl;
 #endif
-  
-  // Checks if the ray intersects with an object in the scene
-  if (scene->intersect(r, i)) {
-    // TODO: YOUR CODE HERE (INTERSECTIONS)
 
-    // An intersection occurred!  We've got work to do. For now, this code gets
-    // the material for the surface that was intersected, and asks that material
-    // to provide a color for the ray.
-
-    // This is a great place to insert code for recursive ray tracing. Instead
-    // of just returning the result of shade(), add some more steps: add in the
-    // contributions from reflected and refracted rays.
-
-    const Material &m = i.getMaterial();
-    colorC = m.shade(scene.get(), r, i); // I_phong (see equations.pdf Raytracing Model)
+  isect rayIsect;
+  glm::dvec3 colorC(0.0, 0.0, 0.0);  
+  if (scene->intersect(r, rayIsect)) {
+    const Material &m = rayIsect.getMaterial();
+    colorC = m.shade(scene.get(), r, rayIsect); // I_phong (see equations.pdf Raytracing Model)
     if (debugMode) {
-      std::cout << "(traceRay) location: " << r.at(i) << std::endl;
+      std::cout << "(traceRay) location: " << r.at(rayIsect.getT()) << std::endl;
       std::cout << "(traceRay) type: " << r.type() << std::endl;
     }
 
     // Check for TIR first by getting the refracted ray
     bool hasTIR = false;
     if (m.Trans()) {
-      ray refracted_ray = r.refract(i);
+      ray refracted_ray = r.refract(rayIsect);
       // TIR detection: refract() returns a REFLECTION type ray when TIR occurs
       hasTIR = (refracted_ray.type() == ray::REFLECTION);
 
@@ -131,42 +123,42 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
         // Normal refraction
         double dummy;
         glm::dvec3 I_transmit = traceRay(refracted_ray, thresh, depth - 1, dummy);
-
-        // Apply Beer's law attenuation (kt^d) when exiting the material
-        bool entering = glm::dot(r.getDirection(), i.getN()) < 0;
-        if (entering) {
-          colorC += I_transmit;  // Attenuation will be applied at exit
-        } else {
-          // Exiting: apply kt^d where d is distance through material
-          double d = i.getT();
-          if (debugMode) {
-            std::cout << "(traceRay, for refractions) Distance in material: " << d << std::endl;
-          }
-          glm::dvec3 attenuation = glm::dvec3(
-              std::pow(m.kt(i).r, d),
-              std::pow(m.kt(i).g, d),
-              std::pow(m.kt(i).b, d));
-          colorC += attenuation * I_transmit;
-        }
+        colorC += I_transmit; // kt^d will be handled in the REFRACTED_RAY traceRay() call
       }
     }
 
+
+    // if the ray is transmissive, we need to apply Beer's law attenuation (kt^d) 
+    // Apply Beer's law attenuation (kt^d) when exiting the material
+    if (r.type() == ray::REFRACTION || r.type() == ray::REFLECTION) {
+      // are we inside the object?
+      bool inside = glm::dot(r.getDirection(), rayIsect.getN()) > 0;
+      glm::dvec3 transmittance = glm::dvec3(1.0, 1.0, 1.0);
+      if (inside && m.Trans()) {
+        // calculate distance in object, then do kt^d
+        double d = glm::length(r.at(rayIsect.getT()) - r.getPosition());
+        transmittance = glm::dvec3(
+            std::pow(m.kt(rayIsect).r, d),
+            std::pow(m.kt(rayIsect).g, d),
+            std::pow(m.kt(rayIsect).b, d)
+        );
+        colorC *= transmittance;
+      }
+    }
+    
     // Only add regular reflection if NOT in TIR (to avoid double-counting)
     if (m.Refl() && !hasTIR) {
       double dummy;
-      ray reflection = r.reflect(i);
+      ray reflection = r.reflect(rayIsect);
       glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
-      colorC += m.kr(i) * I_reflect;
+      colorC += m.kr(rayIsect) * I_reflect;
     }
   } else {
-    // No intersection. This ray travels to infinity, so we color
-    // it according to the background color (black or cubeMap color)
-    
-    // * DONE Add CubeMap support here. (added, if getCubeMap() and getColor work)
+    // no intersection --> background color
     // if cubeMap is enabled, we return the color of the cubeMap
     if (traceUI->cubeMap()) {
       colorC = traceUI->getCubeMap()->getColor(r);
-    } else { // return black if cubeMap is not enabled
+    } else {
       colorC = glm::dvec3(0.0, 0.0, 0.0);
     }
   }
