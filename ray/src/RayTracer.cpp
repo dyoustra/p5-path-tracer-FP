@@ -27,7 +27,7 @@ extern TraceUI *traceUI;
 
 // Use this variable to decide if you want to print out debugging messages. Gets
 // set in the "trace single ray" mode in TraceGLWindow, for example.
-bool debugMode = true;
+bool debugMode = false;
 
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates

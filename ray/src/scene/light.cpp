@@ -13,8 +13,43 @@ double DirectionalLight::distanceAttenuation(const glm::dvec3 &) const {
   return 1.0;
 }
 
-glm::dvec3 DirectionalLight::shadowAttenuation(const ray &causal_r, const glm::dvec3 &p, const isect &i) const {
-  return glm::dvec3(1.0, 1.0, 1.0);
+glm::dvec3 DirectionalLight::shadowAttenuation(const ray &previousRay, const glm::dvec3 &p, const isect &i) const {
+  // create shadow ray from point to light source
+  // previousRay is the previous segment in the shadow ray chain (starting with the causal ray)
+  
+  glm::dvec3 offsetDirection = previousRay.getDirection();
+  if (previousRay.type() != ray::SHADOW) {
+    offsetDirection = -offsetDirection;
+  }
+  ray shadowRay = getShadowRay(p, offsetDirection);
+  isect shadowIsect;
+  if (scene->intersect(shadowRay, shadowIsect)) {
+    // shadowIsect populated
+    Material m = shadowIsect.getMaterial();
+    if (m.Trans()) {
+      // transmissive.
+      // are we inside the object?
+      bool inside = glm::dot(shadowRay.getDirection(), shadowIsect.getN()) > 0;
+      glm::dvec3 transmittance = glm::dvec3(1.0, 1.0, 1.0);
+      if (inside) {
+        // calculate distance in object, then do kt^d
+        double d = glm::length(shadowRay.at(shadowIsect.getT()) - p);
+        transmittance = glm::dvec3(
+            std::pow(m.kt(shadowIsect).r, d),
+            std::pow(m.kt(shadowIsect).g, d),
+            std::pow(m.kt(shadowIsect).b, d)
+        );
+      }
+      const isect shadowIsectRef = shadowIsect;
+      return transmittance * shadowAttenuation(shadowRay, shadowRay.at(shadowIsect.getT()), shadowIsectRef);
+    } else {
+      // not transmissive, in shadow
+      return glm::dvec3(0.0, 0.0, 0.0);
+    }
+  } else {
+    // no intersection, gone straight to light
+    return glm::dvec3(1.0, 1.0, 1.0);
+  }
 }
 
 glm::dvec3 DirectionalLight::getColor() const { return color; }
@@ -58,7 +93,8 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &previousRay, const glm::dvec
     }
     
     // shadowIsect populated
-    if (shadowIsect.getMaterial().Trans()) {
+    Material m = shadowIsect.getMaterial();
+    if (m.Trans()) {
       // transmissive.
       // are we inside the object?
       bool inside = glm::dot(shadowRay.getDirection(), shadowIsect.getN()) > 0;
@@ -67,9 +103,9 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &previousRay, const glm::dvec
         // calculate distance in object, then do kt^d
         double d = glm::length(shadowRay.at(shadowIsect.getT()) - p);
         transmittance = glm::dvec3(
-            std::pow(shadowIsect.getMaterial().kt(shadowIsect).r, d),
-            std::pow(shadowIsect.getMaterial().kt(shadowIsect).g, d),
-            std::pow(shadowIsect.getMaterial().kt(shadowIsect).b, d)
+            std::pow(m.kt(shadowIsect).r, d),
+            std::pow(m.kt(shadowIsect).g, d),
+            std::pow(m.kt(shadowIsect).b, d)
         );
       }
       const isect shadowIsectRef = shadowIsect;
