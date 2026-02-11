@@ -35,15 +35,14 @@ To suppress this message, pass the --i-understand-that-image-metrics-are-not-per
 flag to the raycheck script.
 
 
-objmesh_hotel, 0.000000, 1.000000
-trimesh_dragon, 0.000000, 1.000000
-trimesh_dragon1, 0.000000, 1.000000
-trimesh_dragon2, 0.000000, 1.000000
-trimesh_trimesh3, 0.000000, 1.000000
 sphere_box, 0.961642, 0.082750
+trimesh_dragon2, 0.989029, 0.018491
 objmesh_shell, 0.990574, 0.031044
 trans, 0.991289, 0.036636
 cone, 0.991895, 0.015243
+trimesh_dragon, 0.992114, 0.010801
+trimesh_dragon1, 0.992844, 0.011386
+objmesh_hotel, 0.993294, 0.017692
 simple_cylinder_refract_simple, 0.993889, 0.021731
 simple_cylinder_refract, 0.994429, 0.015832
 simple_sphere_refract2, 0.994551, 0.005097
@@ -91,3 +90,4 @@ trimesh_easy3a, 1.000000, 0.000000
 trimesh_easy4, 1.000000, 0.000000
 trimesh_recurse_depth, 1.000000, 0.000000
 trimesh_simple, 1.000000, 0.000036
+trimesh_trimesh3, 1.000000, 0.000000
