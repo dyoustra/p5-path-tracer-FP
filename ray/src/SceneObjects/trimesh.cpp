@@ -80,9 +80,6 @@ bool TrimeshFace::intersect(ray &r, isect &i) const {
 // and put the parameter in t and the barycentric coordinates of the
 // intersection in u (alpha) and v (beta).
 bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
-  // TODO: YOUR CODE HERE
-  // FIXME: Add ray-trimesh intersection
-  
   double denom = glm::dot(r.getDirection(), this->normal);
   if (denom == 0) { // ray is parallel to the plane
     return false;
@@ -97,10 +94,13 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   glm::dvec3 A = this->parent->vertices[this->ids[0]];
   glm::dvec3 B = this->parent->vertices[this->ids[1]];
   glm::dvec3 C = this->parent->vertices[this->ids[2]];
-  double ineq1 = glm::dot(glm::cross(B - A, P - A), this->normal);
-  double ineq2 = glm::dot(glm::cross(C - B, P - B), this->normal);
-  double ineq3 = glm::dot(glm::cross(A - C, P - C), this->normal);
-  bool intersect = ineq1 >= 0 && ineq2 >= 0 && ineq3 >= 0;
+  // double ineq1 = glm::dot(glm::cross(B - A, P - A), this->normal);
+  // double ineq2 = glm::dot(glm::cross(C - B, P - B), this->normal);
+  // double ineq3 = glm::dot(glm::cross(A - C, P - C), this->normal);
+  // bool intersect = ineq1 >= 0 && ineq2 >= 0 && ineq3 >= 0;
+  glm::dvec2 bary = getBarycentrics(P);
+  // assert(baryIsInside(bary) == intersect); 
+  bool intersect = baryIsInside(bary);
   if (!intersect) {
     return false;
   }
@@ -194,3 +194,54 @@ void Trimesh::generateNormals() {
   vertNorms = true;
 }
 
+const glm::dvec2 TrimeshFace::getBarycentrics(const glm::dvec3 &C) const {
+    // Helper function to calculate barycentric coordinates
+    
+    // Find points of triangle
+    glm::dvec3 p1 = this->parent->vertices[ids[0]];
+    glm::dvec3 p2 = this->parent->vertices[ids[1]];
+    glm::dvec3 p3 = this->parent->vertices[ids[2]];
+
+    /* 
+    Some math from lecture slides: 
+      c = (1 - m2 - m3)p1 + m2*p2 + m3*p3
+      c - p1 = m2(p2 - p1) + m3(p3 - p1)
+
+      So, now we can express this as a matrix equation: 
+      c - p1 = [p2 - p1, p3 - p1] [m2, m3]^T
+
+      We can solve: 
+      [m2, m3]^T = [p2 - p1, p3 - p1]^-1 [c - p1]
+
+      (u, v) = (m2, m3)
+
+      (note, we play an algebra trick to get a solvable system; see slides)
+
+      interpret these as weighted point sums or point in edge coordinates
+    
+      properties: 
+        -- 0 <= m_i <= 1
+        -- 0 <= m2 + m3 <= 1 
+        -- p1, p2, p3 are (0, 0), (1, 0), (0, 1) in barycentric coordinates
+        -- unique for any inside point
+          -- if u or v is negative, point is outside edge
+          -- if u + v > 1, point is outside edge
+      
+
+      Two line matrices: 
+      m1 = (p2 - p1) * (p2 - p1), (p3 - p1) * (p2 - p1)  ^ T    (c - p1) * (p2 - p1) 
+      m2 = (p2 - p1) * (p3 - p1), (p3 - p1) * (p3 - p1)         (c - p1) * (p3 - p1)
+    */
+    
+    // collecting variables (naming convention: a_b means the vector from b to a, a - b)
+    glm::dvec3 p2_p1 = p2 - p1; 
+    glm::dvec3 p3_p1 = p3 - p1;
+    glm::dvec3 c_p1 = C - p1;
+    
+    // calculations
+    glm::mat2x2 m(glm::dot(p2_p1, p2_p1), glm::dot(p2_p1, p3_p1), glm::dot(p3_p1, p2_p1), glm::dot(p3_p1, p3_p1));
+    glm::mat2x2 m_inv = glm::inverse(m);
+    glm::dvec2 rhs(glm::dot(c_p1, p2_p1), glm::dot(c_p1, p3_p1));
+    glm::dvec2 barycentrics = m_inv * rhs;
+    return barycentrics;
+  }

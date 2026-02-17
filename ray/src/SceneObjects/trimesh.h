@@ -154,6 +154,11 @@ public:
   }
 
   const BoundingBox &getBoundingBox() const { return localbounds; }
+
+  const glm::dvec2 getBarycentrics(const glm::dvec3 &C) const;
+  const bool baryIsInside(const glm::dvec2 &bary) const {
+    return bary.x >= 0 && bary.y >= 0 && (bary.x + bary.y) <= 1;
+  }
 };
 
 #endif // TRIMESH_H__
