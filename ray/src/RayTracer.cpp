@@ -47,7 +47,8 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   
   // Traces the ray through the scene and returns the color
   double dummy;
-  glm::dvec3 threshold = glm::dvec3(thresh, thresh, thresh);
+  double threshValue = traceUI->getThreshold();
+  glm::dvec3 threshold = glm::dvec3(threshValue, threshValue, threshValue);
   glm::dvec3 ret = traceRay(r, threshold, traceUI->getDepth(), dummy);
   
   // Clamps the returned color vec3 to the range [0, 1]
@@ -101,12 +102,12 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
   // Optimization: if the ray's contribution is below the threshold, don't trace it
   glm::dvec3 atten = r.getAtten();
   double maxAtten = std::max(atten.r, std::max(atten.g, atten.b));
-  if (maxAtten < thresh.r) {
+  if (r.type() != ray::VISIBILITY && maxAtten < thresh.r) {
     if (debugMode) {
       assert(thresh.r == thresh.g && thresh.g == thresh.b); // make sure threshold is the same across all channels for this optimization
       std::cout << "(traceRay) ray below threshold, returning black. atten: " << atten << std::endl;
     }
-    return glm::dvec3(0.0, 0.0, 0.0);
+    return r.getAtten();
   }
 
   // Find the closest ray intersection with the scene, if any.
@@ -115,7 +116,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
   if (scene->intersect(r, rayIsect)) {
     const Material &m = rayIsect.getMaterial();
     colorC = m.shade(scene.get(), r, rayIsect); // I_phong (see equations.pdf Raytracing Model)
-    r.setAtten(atten * colorC); // Update the ray's attenuation by multiplying with the local shading color
+    r.setAtten(colorC); // Update the ray's attenuation by multiplying with the local shading color
     if (debugMode) {
       std::cout << "(traceRay) location: " << r.at(rayIsect.getT()) << std::endl;
       std::cout << "(traceRay) type: " << r.type() << std::endl;
@@ -140,6 +141,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
         colorC += I_transmit; // kt^d will be handled in the REFRACTED_RAY traceRay() call
       }
     }
+    r.setAtten(colorC); 
 
 
     // if the ray is transmissive, we need to apply Beer's law attenuation (kt^d) 
@@ -159,6 +161,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
         colorC *= transmittance;
       }
     }
+    r.setAtten(colorC);
     
     // Only add regular reflection if NOT in TIR (to avoid double-counting)
     if (m.Refl() && !hasTIR) {
@@ -176,6 +179,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
       colorC = glm::dvec3(0.0, 0.0, 0.0);
     }
   }
+  r.setAtten(colorC);
 #if VERBOSE
   std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
             << std::endl;
