@@ -44,7 +44,7 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
 
     // NOTE: max(0) vs abs is possible here; design choice)
     glm::dvec3 specular = glm::dvec3(0.0);
-    specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
+    specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i)); // NOTE: shininess() eventually handles texture mapping
 
     radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P, i);
   }
@@ -64,46 +64,48 @@ TextureMap::TextureMap(string filename) {
 }
 
 glm::dvec3 TextureMap::getMappedValue(const glm::dvec2 &coord) const {
-  // TODO: YOUR CODE HERE
-  //
-  // In order to add texture mapping support to the
-  // raytracer, you need to implement this function.
-  // What this function should do is convert from
-  // parametric space which is the unit square
-  // [0, 1] x [0, 1] in 2-space to bitmap coordinates,
-  // and use these to perform bilinear interpolation
-  // of the values.
+  // convert from parametric space ([0, 1] x [0, 1]) to bitmap coordinates and 
+  // perform bilinear interpolation of values
 
-
-  // TODO: work here, chat generated this
-  // Convert parametric coordinates to bitmap coordinates
+  // Convert parametric (UV) coordinates to bitmap coordinates 
   int x = (int)(coord.x * width);
   int y = (int)(coord.y * height);
+  double dx = coord.x * width - x;
+  double dy = coord.y * height - y;
 
-  // Clamp to valid range
-  x = max(0, min(x, width - 1));
-  y = max(0, min(y, height - 1));
+  // Clamp to valid range, setting up bilinear interpolation
+  int x0 = clamp(x, 0, width - 1);
+  int x1 = clamp(x + 1, 0, width - 1); 
+  int y0 = clamp(y, 0, height - 1);
+  int y1 = clamp(y + 1, 0, height - 1);
 
-  return getPixelAt(x, y);
+  // bilinear interpolation of 4 neighboring pixels 
+  glm::dvec3 p00 = getPixelAt(x0, y0);
+  glm::dvec3 p10 = getPixelAt(x1, y0);
+  glm::dvec3 p01 = getPixelAt(x0, y1);
+  glm::dvec3 p11 = getPixelAt(x1, y1);
+  glm::dvec3 result = (1 - dx) * (1 - dy) * p00 + // convince yourself of weighting here
+                      dx * (1 - dy) * p10 + 
+                      (1 - dx) * dy * p01 + 
+                      dx * dy * p11;
+  return result;
 }
 
 glm::dvec3 TextureMap::getPixelAt(int x, int y) const {
-  // TODO: YOUR CODE HERE
-  //
-  // In order to add texture mapping support to the
-  // raytracer, you need to implement this function.
-  
-  // This function should return the value stored in the bitmap at the given coordinates. Note that the bitmap is
-  // stored as a one-dimensional array, so you will need to convert from 2D coordinates to a 1D index. Also, the bitmap stores color values as unsigned chars in the range [0, 255], but you
-  // should return a glm::dvec3 with color values in the range [0.0, 1.0].
+  // returns the value stored in bitmap at the given coordinates 
+  // NOTE: bitmap is 1D and stores values in range [0, 255], but we return a glm::dvec3 with values in range [0.0, 1.0]
+
   int index = (y * width + x) * 3; // 3 channels per pixel (RGB)
   if (index < 0 || index + 2 >= data.size()) {
-    // Out of bounds, return black or some default color
-    return glm::dvec3(0, 0, 0);
+    // should never happen if clamping is correct
+    if (debugMode) {
+      assert(false); 
+    }
+    return glm::dvec3(0, 0, 0); // return black
   }
-  double r = data[index] / 255.0;
-  double g = data[index + 1] / 255.0;
-  double b = data[index + 2] / 255.0;
+  double r = this->data[index] / 255.0;
+  double g = this->data[index + 1] / 255.0;
+  double b = this->data[index + 2] / 255.0;
   return glm::dvec3(r, g, b);
 }
 
