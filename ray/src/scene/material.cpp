@@ -19,19 +19,6 @@ Material::~Material() {}
 // Apply the phong model to this point on the surface of the object, returning
 // the color of that point.
 glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
-  // TODO: YOUR CODE HERE
-  // TODO: deal with material bools?
-
-  // For now, this method just returns the diffuse color of the object.
-  // This gives a single matte color for every distinct surface in the
-  // scene, and that's it.  Simple, but enough to get you started.
-  // (It's also inconsistent with the phong model...)
-
-  // Your mission is to fill in this method with the rest of the phong
-  // shading model, including the contributions of all the light sources.
-  // You will need to call both distanceAttenuation() and
-  // shadowAttenuation()
-  // somewhere in your code in order to compute shadows and light falloff.
   if (debugMode) {
     std::cout << "Debugging Phong code..." << std::endl;
   }
@@ -56,12 +43,8 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
     glm::dvec3 diffuse = this->kd(i) * std::fabs(glm::dot(i.getN(), L)); // note, getN(0) normalizes. We abs value the diffuse component. if having issues, try clamping.
 
     // NOTE: max(0) vs abs is possible here; design choice)
-    // // Only compute specular for primary (VISIBILITY) rays - reflected rays shouldn't show specular highlights
-    // Reference solution computes specular for all rays. as such, we do not check ray type to match reference solution.
     glm::dvec3 specular = glm::dvec3(0.0);
-    // if (r.type() == ray::VISIBILITY) {
-      specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
-    // }
+    specular = this->ks(i) * pow(max(0.0, glm::dot(R, V)), this->shininess(i));
 
     radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P, i);
   }
@@ -91,7 +74,17 @@ glm::dvec3 TextureMap::getMappedValue(const glm::dvec2 &coord) const {
   // and use these to perform bilinear interpolation
   // of the values.
 
-  return glm::dvec3(1, 1, 1);
+
+  // TODO: work here, chat generated this
+  // Convert parametric coordinates to bitmap coordinates
+  int x = (int)(coord.x * width);
+  int y = (int)(coord.y * height);
+
+  // Clamp to valid range
+  x = max(0, min(x, width - 1));
+  y = max(0, min(y, height - 1));
+
+  return getPixelAt(x, y);
 }
 
 glm::dvec3 TextureMap::getPixelAt(int x, int y) const {
@@ -99,8 +92,19 @@ glm::dvec3 TextureMap::getPixelAt(int x, int y) const {
   //
   // In order to add texture mapping support to the
   // raytracer, you need to implement this function.
-
-  return glm::dvec3(1, 1, 1);
+  
+  // This function should return the value stored in the bitmap at the given coordinates. Note that the bitmap is
+  // stored as a one-dimensional array, so you will need to convert from 2D coordinates to a 1D index. Also, the bitmap stores color values as unsigned chars in the range [0, 255], but you
+  // should return a glm::dvec3 with color values in the range [0.0, 1.0].
+  int index = (y * width + x) * 3; // 3 channels per pixel (RGB)
+  if (index < 0 || index + 2 >= data.size()) {
+    // Out of bounds, return black or some default color
+    return glm::dvec3(0, 0, 0);
+  }
+  double r = data[index] / 255.0;
+  double g = data[index + 1] / 255.0;
+  double b = data[index + 2] / 255.0;
+  return glm::dvec3(r, g, b);
 }
 
 glm::dvec3 MaterialParameter::value(const isect &is) const {
