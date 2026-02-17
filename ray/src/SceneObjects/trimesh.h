@@ -157,7 +157,7 @@ public:
 
   const glm::dvec2 getBarycentrics(const glm::dvec3 &C) const;
   const bool baryIsInside(const glm::dvec2 &bary) const {
-    return bary.x >= 0 && bary.y >= 0 && (bary.x + bary.y) <= 1;
+    return bary.x >= -RAY_EPSILON && bary.y >= -RAY_EPSILON && (bary.x + bary.y) <= 1.0 + RAY_EPSILON;
   }
 };
 
