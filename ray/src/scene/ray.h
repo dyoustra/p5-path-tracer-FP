@@ -47,6 +47,7 @@ public:
 
   void setPosition(const glm::dvec3 &pp) { p = pp; }
   void setDirection(const glm::dvec3 &dd) { d = dd; }
+  void setAtten(const glm::dvec3 &w) { atten = w; }
 
   ray reflect(isect &i);
   ray refract(isect &i);

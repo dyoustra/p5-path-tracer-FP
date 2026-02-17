@@ -47,7 +47,8 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   
   // Traces the ray through the scene and returns the color
   double dummy;
-  glm::dvec3 ret = traceRay(r, glm::dvec3(1.0, 1.0, 1.0), traceUI->getDepth(), dummy);
+  glm::dvec3 threshold = glm::dvec3(thresh, thresh, thresh);
+  glm::dvec3 ret = traceRay(r, threshold, traceUI->getDepth(), dummy);
   
   // Clamps the returned color vec3 to the range [0, 1]
   ret = glm::clamp(ret, 0.0, 1.0);
@@ -96,12 +97,25 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
 #if VERBOSE
   std::cerr << "== current depth: " << depth << std::endl;
 #endif
+  
+  // Optimization: if the ray's contribution is below the threshold, don't trace it
+  glm::dvec3 atten = r.getAtten();
+  double maxAtten = std::max(atten.r, std::max(atten.g, atten.b));
+  if (maxAtten < thresh.r) {
+    if (debugMode) {
+      assert(thresh.r == thresh.g && thresh.g == thresh.b); // make sure threshold is the same across all channels for this optimization
+      std::cout << "(traceRay) ray below threshold, returning black. atten: " << atten << std::endl;
+    }
+    return glm::dvec3(0.0, 0.0, 0.0);
+  }
 
+  // Find the closest ray intersection with the scene, if any.
   isect rayIsect;
   glm::dvec3 colorC(0.0, 0.0, 0.0);  
   if (scene->intersect(r, rayIsect)) {
     const Material &m = rayIsect.getMaterial();
     colorC = m.shade(scene.get(), r, rayIsect); // I_phong (see equations.pdf Raytracing Model)
+    r.setAtten(atten * colorC); // Update the ray's attenuation by multiplying with the local shading color
     if (debugMode) {
       std::cout << "(traceRay) location: " << r.at(rayIsect.getT()) << std::endl;
       std::cout << "(traceRay) type: " << r.type() << std::endl;
