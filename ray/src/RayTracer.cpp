@@ -24,11 +24,7 @@
 
 using namespace std;
 extern TraceUI *traceUI;
-
-// Use this variable to decide if you want to print out debugging messages. Gets
-// set in the "trace single ray" mode in TraceGLWindow, for example.
 bool debugMode = false;
-
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
@@ -58,7 +54,6 @@ glm::dvec3 RayTracer::trace(double x, double y) {
 
 // Converts the pixel coordinates to normalized window coordinates (buffer) and traces the ray.
 // Writes the color to the buffer, stores at bytes 0-255 for each color channel.
-// * COMPLETE
 glm::dvec3 RayTracer::tracePixel(int i, int j) {
   glm::dvec3 col(0, 0, 0);
 
@@ -79,79 +74,59 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
 
 #define VERBOSE 0
 
-// Do recursive ray tracing! You'll want to insert a lot of code here (or places
-// called from here) to handle reflection, refraction, etc etc.
-// Steps:
-    // * DONE 1. Depth termination (stop recursion)
-    // 2. Recursive reflection (look at properties of the material)
-    // 3. Recursive refraction (look at properties of the material)
-    // 4. Optimization: Use thresh to skip rays whose contribution is negligible
-    // * DONE 5. Add support for cubeMap
 
-/* Desired change: 
-     correctly compute kt^d for refracted rays
-*/
 glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
   if (depth < 0) {
     return glm::dvec3(0.0, 0.0, 0.0);
   }
-#if VERBOSE
-  std::cerr << "== current depth: " << depth << std::endl;
-#endif
-  
-  // Optimization: if the ray's contribution is below the threshold, don't trace it
+
+  #if VERBOSE 
+    cout << "== depth: " << depth << " tracing ray: " << r << endl;
+  #endif
+
+  // Adaptive Termination Optimization
   glm::dvec3 atten = r.getAtten();
   double maxAtten = std::max(atten.r, std::max(atten.g, atten.b));
   if (r.type() != ray::VISIBILITY && maxAtten < thresh.r) {
     if (debugMode) {
-      assert(thresh.r == thresh.g && thresh.g == thresh.b); // make sure threshold is the same across all channels for this optimization
-      std::cout << "(traceRay) ray below threshold, returning black. atten: " << atten << std::endl;
+      assert(thresh.r == thresh.g && thresh.g == thresh.b);
     }
     return r.getAtten();
   }
 
-  // Find the closest ray intersection with the scene, if any.
+  // handle closest ray-object intersection
   isect rayIsect;
   glm::dvec3 colorC(0.0, 0.0, 0.0);  
   if (scene->intersect(r, rayIsect)) {
+    // phong shading (see equations.pdf)
     const Material &m = rayIsect.getMaterial();
-    colorC = m.shade(scene.get(), r, rayIsect); // I_phong (see equations.pdf Raytracing Model)
-    r.setAtten(colorC); // Update the ray's attenuation by multiplying with the local shading color
-    if (debugMode) {
-      std::cout << "(traceRay) location: " << r.at(rayIsect.getT()) << std::endl;
-      std::cout << "(traceRay) type: " << r.type() << std::endl;
-    }
+    colorC = m.shade(scene.get(), r, rayIsect);
+    r.setAtten(colorC);
 
-    // Check for TIR first by getting the refracted ray
+    // refraction
     bool hasTIR = false;
     if (m.Trans()) {
-      ray refracted_ray = r.refract(rayIsect);
-      // TIR detection: refract() returns a REFLECTION type ray when TIR occurs
-      hasTIR = (refracted_ray.type() == ray::REFLECTION);
-
-      if (hasTIR) {
-        // TIR: 100% of light reflects (coefficient 1, not kr)
-        double dummy;
-        glm::dvec3 I_reflect = traceRay(refracted_ray, thresh, depth - 1, dummy);
-        colorC += I_reflect;  // Just 1 * reflection, not (1+kr)
-      } else {
-        // Normal refraction
-        double dummy;
-        glm::dvec3 I_transmit = traceRay(refracted_ray, thresh, depth - 1, dummy);
-        colorC += I_transmit; // kt^d will be handled in the REFRACTED_RAY traceRay() call
-      }
+      ray refraction = r.refract(rayIsect); // returns ray::REFLECTION when TIR occurs
+      hasTIR = (refraction.type() == ray::REFLECTION); 
+      double dummy;
+      glm::dvec3 I_transmit = traceRay(refraction, thresh, depth - 1, dummy);
+      colorC += I_transmit;
     }
     r.setAtten(colorC); 
 
+    // reflection (avoid TIR double counting)
+    if (m.Refl() && !hasTIR) {
+      double dummy;
+      ray reflection = r.reflect(rayIsect);
+      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
+      colorC += m.kr(rayIsect) * I_reflect;
+    }
 
-    // if the ray is transmissive, we need to apply Beer's law attenuation (kt^d) 
-    // Apply Beer's law attenuation (kt^d) when exiting the material
+    // Beer's law attenuation (kt^d) when exiting the material
     if (r.type() == ray::REFRACTION || r.type() == ray::REFLECTION) {
-      // are we inside the object?
-      bool inside = glm::dot(r.getDirection(), rayIsect.getN()) > 0;
+      bool insideObject = glm::dot(r.getDirection(), rayIsect.getN()) > 0;
       glm::dvec3 transmittance = glm::dvec3(1.0, 1.0, 1.0);
-      if (inside && m.Trans()) {
-        // calculate distance in object, then do kt^d
+      if (insideObject && m.Trans()) {
         double d = glm::length(r.at(rayIsect.getT()) - r.getPosition());
         transmittance = glm::dvec3(
             std::pow(m.kt(rayIsect).r, d),
@@ -161,59 +136,36 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
         colorC *= transmittance;
       }
     }
-    r.setAtten(colorC);
-    
-    // Only add regular reflection if NOT in TIR (to avoid double-counting)
-    if (m.Refl() && !hasTIR) {
-      double dummy;
-      ray reflection = r.reflect(rayIsect);
-      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
-      colorC += m.kr(rayIsect) * I_reflect;
-    }
   } else {
-    // no intersection --> background color
-    // if cubeMap is enabled, we return the color of the cubeMap
-    if (traceUI->cubeMap()) {
-      colorC = traceUI->getCubeMap()->getColor(r);
-    } else {
-      colorC = glm::dvec3(0.0, 0.0, 0.0);
-    }
+    colorC = traceUI->cubeMap() ? traceUI->getCubeMap()->getColor(r) : glm::dvec3(0.0, 0.0, 0.0);
   }
   r.setAtten(colorC);
-#if VERBOSE
-  std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
-            << std::endl;
-#endif
+
+  #if VERBOSE
+    std::cerr << "== depth: " << depth + 1 << " done, returning: " << colorC
+              << std::endl;
+  #endif
+  
   return colorC;
 }
 
-// Constructor.
-// * COMPLETE
 RayTracer::RayTracer()
     : scene(nullptr), buffer(0), thresh(0), buffer_width(0), buffer_height(0),
       m_bBufferReady(false) {
 }
 
-// Destructor.
-// * COMPLETE
 RayTracer::~RayTracer() {}
 
-// Gets the buffer, used by GUI to display the image.
-// * COMPLETE
 void RayTracer::getBuffer(unsigned char *&buf, int &w, int &h) {
   buf = buffer.data();
   w = buffer_width;
   h = buffer_height;
 }
 
-// Gets the aspect ratio of the scene.
-// * COMPLETE
 double RayTracer::aspectRatio() {
   return sceneLoaded() ? scene->getCamera().getAspectRatio() : 1;
 }
 
-// Loads the scene from a file.
-// * COMPLETE
 bool RayTracer::loadScene(const char *fn) {
   ifstream ifs(fn);
   if (!ifs) {
@@ -282,7 +234,6 @@ bool RayTracer::loadScene(const char *fn) {
 }
 
 
-// Sets up the trace.
 // Initializes local RT.h variables. If we add more, we can set them up here.
 void RayTracer::traceSetup(int w, int h) {
   size_t newBufferSize = w * h * 3;
@@ -304,9 +255,7 @@ void RayTracer::traceSetup(int w, int h) {
   thresh = traceUI->getThreshold();
   samples = traceUI->getSuperSamples();
   aaThresh = traceUI->getAaThreshold();
-
-  // TODO: YOUR CODE HERE
-  // FIXME: Additional initializations
+  // additonal implementations here
 }
 
 /*
@@ -343,8 +292,6 @@ void RayTracer::traceImage(int w, int h) {
 
 // Anti-aliasing, called after traceImage is done.
 int RayTracer::aaImage() {
-  // TODO: YOUR CODE HERE
-  // FIXME: Implement Anti-aliasing here
   if (!traceUI->aaSwitch()) {
     return 0;
   }
@@ -418,16 +365,12 @@ void RayTracer::waitRender() {
   // TIPS: Join all worker threads here.
 }
 
-// Gets the pixel color from the buffer.
-// * COMPLETE
 glm::dvec3 RayTracer::getPixel(int i, int j) {
   unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
   return glm::dvec3((double)pixel[0] / 255.0, (double)pixel[1] / 255.0,
                     (double)pixel[2] / 255.0);
 }
 
-// Sets the pixel color in the buffer.
-// * COMPLETE
 void RayTracer::setPixel(int i, int j, glm::dvec3 color) {
   unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
 
