@@ -36,8 +36,8 @@ flag to the raycheck script.
 
 
 sphere_box, 0.961642, 0.082750
+objmesh_shell, 0.984827, 0.031881
 trimesh_dragon2, 0.989029, 0.018491
-objmesh_shell, 0.990574, 0.031044
 trans, 0.991289, 0.036636
 cone, 0.991895, 0.015243
 trimesh_dragon, 0.992114, 0.010801
@@ -46,16 +46,19 @@ objmesh_hotel, 0.993294, 0.017692
 simple_cylinder_refract_simple, 0.993889, 0.021731
 simple_cylinder_refract, 0.994429, 0.015832
 simple_sphere_refract2, 0.994551, 0.005097
-simple_sphere_refract3, 0.997261, 0.007413
-simple_sphere_refract4, 0.997347, 0.006279
-simple_sphere_refract7, 0.998632, 0.002365
+simple_sphere_refract3, 0.998674, 0.005691
+simple_sphere_refract4, 0.998838, 0.005352
 simple_sphere_refract, 0.998847, 0.002546
 simple_sphere_refract_simple, 0.998869, 0.002570
 trimesh_turtle, 0.998925, 0.012136
-trimesh_easy5, 0.999111, 0.006998
+trimesh_easy5, 0.999054, 0.007079
+simple_sphere_refract7, 0.999087, 0.002215
 simple_sphere_refract5, 0.999504, 0.001847
-simple_sphere_refract6, 0.999831, 0.001189
+simple_sphere_refract6, 0.999911, 0.001166
 trimesh_trimesh1, 0.999923, 0.000864
+trimesh_easy3, 0.999972, 0.000822
+trimesh_easy3a, 0.999972, 0.000822
+trimesh_recurse_depth, 0.999972, 0.000822
 tentacles, 0.999995, 0.000781
 cylinder, 1.000000, 0.000000
 easy2, 1.000000, 0.000000
@@ -85,9 +88,6 @@ simple_cyl_emissive, 1.000000, 0.000000
 simple_sphere_reflect, 1.000000, 0.000000
 trimesh_cube, 1.000000, 0.000000
 trimesh_easy1, 1.000000, 0.000004
-trimesh_easy3, 1.000000, 0.000000
-trimesh_easy3a, 1.000000, 0.000000
 trimesh_easy4, 1.000000, 0.000000
-trimesh_recurse_depth, 1.000000, 0.000000
 trimesh_simple, 1.000000, 0.000036
 trimesh_trimesh3, 1.000000, 0.000000
