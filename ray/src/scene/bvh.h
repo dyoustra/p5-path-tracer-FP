@@ -1,6 +1,11 @@
 #pragma once
 
+#include <memory>
 #include <vector>
+#include <string>
+#include <iostream>
+#include <fstream>
+#include <sstream>
 
 
 // Templated Bounding Volume Hierarchy for spatial acceleration.
@@ -10,44 +15,73 @@ class BVHNode {
 
 private:
     BoundingBox bbox;
-    T* object;
-    BVHNode<T>* left;
-    BVHNode<T>* right;
-    
-    static void build(std::vector<T>& objects) {
+    T* object = nullptr;
+    std::unique_ptr<BVHNode<T>> left;
+    std::unique_ptr<BVHNode<T>> right;
+
+    // Recursively builds a string representation of the BVH tree.
+    // prefix: the indentation/connector string for the current line
+    // childPrefix: the prefix to pass down to children for alignment
+    // depth: current depth in the tree (root = 0)
+    void debugHelper(std::ostringstream& oss, const std::string& prefix,
+                     const std::string& childPrefix, int depth) const {
+        glm::dvec3 mn = bbox.getMin();
+        glm::dvec3 mx = bbox.getMax();
+        oss << prefix << "[depth=" << depth << "] "
+            << (isLeaf() ? "LEAF " : "")
+            << "bbox[(" << mn[0] << "," << mn[1] << "," << mn[2]
+            << ")-(" << mx[0] << "," << mx[1] << "," << mx[2] << ")]"
+            << "\n";
+
+        if (left && right) {
+            left->debugHelper(oss, childPrefix + "\u251C\u2500\u2500 ", childPrefix + "\u2502   ", depth + 1);
+            right->debugHelper(oss, childPrefix + "\u2514\u2500\u2500 ", childPrefix + "    ", depth + 1);
+        } else if (left) {
+            left->debugHelper(oss, childPrefix + "\u2514\u2500\u2500 ", childPrefix + "    ", depth + 1);
+        } else if (right) {
+            right->debugHelper(oss, childPrefix + "\u2514\u2500\u2500 ", childPrefix + "    ", depth + 1);
+        }
+    }
+
+    void build(std::vector<T>& objects) {
         // base case
         if (objects.empty()) return;
         if (objects.size() == 1) {
             object = objects[0];
             bbox = object->getBoundingBox();
-            left = nullptr;
-            right = nullptr;
             return;
         }
-        
+
         // compute bounding box across all objects
         BoundingBox bigBBox = BoundingBox();
+        std::vector<BoundingBox> bboxes;
         for (auto& obj : objects) {
             bigBBox.merge(obj->getBoundingBox());
         }
-            
+
         // find the longest axis
         int longestAxis = bigBBox.getLongestAxis();
-        
-        // split objects into two groups along the longest axis\
-        // easy idea: split into two groups 
+
+        // split objects into two groups along the longest axis
+        // easy idea: split into two groups
         std::vector<T> leftObjects;
         std::vector<T> rightObjects;
-        
-        
+
+        // median = min + (max - min) / 2
+        double median = bigBBox.getMin()[longestAxis] + (bigBBox.getMax()[longestAxis] - bigBBox.getMin()[longestAxis]) / 2;
+        for (auto& bbox : bboxes) {
+            if (bbox.getMin()[longestAxis] < median) {
+                leftObjects.push_back(obj);
+            } else {
+                rightObjects.push_back(obj);
+            }
+        }
+
         // recursively build left and right subtrees
-        left = new BVHNode<T>(leftObjects);
-        right = new BVHNode<T>(rightObjects);
-        object = nullptr;
+        left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
+        right = std::make_unique<BVHNode<T>>(std::move(rightObjects));
         bbox = bigBBox;
     }
-    
-    ~BVHNode(){};
 
 public:
     BVHNode(std::vector<T> objs) {
@@ -56,7 +90,26 @@ public:
         }
     }
     bool isLeaf() const { return this->left == nullptr && this->right == nullptr; }
-    
+
+    // Prints the BVH tree structure. If filename is provided, writes to that file;
+    // otherwise prints to stdout.
+    void debug(const std::string& filename = "") const {
+        std::ostringstream oss;
+        debugHelper(oss, "", "", 0);
+
+        if (filename.empty()) {
+            std::cout << oss.str();
+        } else {
+            std::ofstream out(filename);
+            if (out.is_open()) {
+                out << oss.str();
+                std::cout << "BVH debug tree written to " << filename << std::endl;
+            } else {
+                std::cerr << "Failed to open " << filename << " for writing." << std::endl;
+            }
+        }
+    }
+
     bool intersect(ray& r, isect& i) const {}
     
 };

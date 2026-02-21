@@ -259,6 +259,7 @@ void RayTracer::traceSetup(int w, int h) {
   
   // Create bvh tree here
   scene->buildBVH();
+  scene->bvh->debug("bvh_debug.txt");
 }
 
 /*

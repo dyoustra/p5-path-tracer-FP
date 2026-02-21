@@ -111,9 +111,13 @@ void Scene::add(Light *light) { lights.emplace_back(light); }
 
 void Scene::buildBVH() {
   for (auto &obj : objects) {
+    // build any needed sub-object BVHs
+    // for now, means Trimesh bbox -> TrimeshFace BVH
     obj->buildAccelStructure();
   }
 
+  // Note: For extra performance, if we don't add more geometry objects,
+  // just use the objects vector directly. They all have bounding boxes.
   std::vector<Geometry *> bvhObjects;
   bvhObjects.reserve(objects.size());
   for (auto &obj : objects) {
@@ -123,7 +127,7 @@ void Scene::buildBVH() {
   }
 
   if (!bvhObjects.empty()) {
-    bvh = std::make_unique<BVHNode<Geometry *>>(std::move(bvhObjects));
+    bvh = std::make_unique<BVHNode<Geometry*>>(std::move(bvhObjects));
   }
 }
 
