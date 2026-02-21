@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include "../ui/TraceUI.h"
-#include "kdTree.h"
+#include "bvh.h"
 #include "light.h"
 #include "scene.h"
 #include <glm/gtx/extended_min_max.hpp>
@@ -49,7 +49,7 @@ bool Geometry::hasBoundingBoxCapability() const {
   // be checked against every single ray drawn. This should be avoided whenever
   // possible, but this possibility exists so that new primitives will not have
   // to have bounding boxes implemented for them.
-  return false;
+  return true;
 }
 
 void Geometry::ComputeBoundingBox() {
@@ -109,25 +109,47 @@ void Scene::add(Geometry *obj) {
 
 void Scene::add(Light *light) { lights.emplace_back(light); }
 
+void Scene::buildBVH() {
+  for (auto &obj : objects) {
+    obj->buildAccelStructure();
+  }
 
-// Get any intersection with an object.  Return information about the
-// intersection through the reference parameter.
+  std::vector<Geometry *> bvhObjects;
+  bvhObjects.reserve(objects.size());
+  for (auto &obj : objects) {
+    if (obj->hasBoundingBoxCapability()) {
+      bvhObjects.push_back(obj);
+    }
+  }
+
+  if (!bvhObjects.empty()) {
+    bvh = std::make_unique<BVHNode<Geometry *>>(std::move(bvhObjects));
+  }
+}
+
 bool Scene::intersect(ray &r, isect &i) const {
-  double tmin = 0.0;
-  double tmax = 0.0;
   bool have_one = false;
-  for (const auto &obj : objects) {
-    isect cur;
-    if (obj->intersect(r, cur)) {
-      if (!have_one || (cur.getT() < i.getT())) {
-        i = cur;
-        have_one = true;
+
+  if (bvh) {
+    have_one = bvh->intersect(r, i,
+        [](Geometry *obj, ray &r, isect &i) {
+          return obj->intersect(r, i);
+        });
+  } else {
+    for (const auto &obj : objects) {
+      isect cur;
+      if (obj->intersect(r, cur)) {
+        if (!have_one || (cur.getT() < i.getT())) {
+          i = cur;
+          have_one = true;
+        }
       }
     }
   }
+
   if (!have_one)
     i.setT(1000.0);
-  // if debugging,
+
   if (TraceUI::m_debug) {
     addToIntersectCache(std::make_pair(new ray(r), new isect(i)));
   }

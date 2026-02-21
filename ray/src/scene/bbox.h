@@ -44,6 +44,13 @@ public:
       bEmpty = false;
     }
   }
+  
+  int getLongestAxis() const {
+    glm::dvec3 diff = bmax - bmin;
+    if (diff[0] > diff[1] && diff[0] > diff[2]) return 0; // x axis is longest
+    if (diff[1] > diff[0] && diff[1] > diff[2]) return 1; // y axis is longest
+    return 2; // z axis is longest or all equal
+  }
 
   // Does this bounding box intersect the target?
   bool intersects(const BoundingBox &target) const;

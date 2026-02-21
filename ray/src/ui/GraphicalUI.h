@@ -96,7 +96,7 @@ private:
   static void cb_aaThresholdSlides(Fl_Widget *o, void *v);
   static void cb_refreshSlides(Fl_Widget *o, void *v);
   static void cb_threadSlides(Fl_Widget *o, void *v);
-  static void cb_kdTreeDepthSlides(Fl_Widget *o, void *v);
+  static void cb_bvhDepthSlides(Fl_Widget *o, void *v);
   static void cb_kdLeafSizeSlides(Fl_Widget *o, void *v);
   static void cb_filterSlides(Fl_Widget *o, void *v);
 

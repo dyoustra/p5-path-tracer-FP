@@ -256,6 +256,9 @@ void RayTracer::traceSetup(int w, int h) {
   samples = traceUI->getSuperSamples();
   aaThresh = traceUI->getAaThreshold();
   // additonal implementations here
+  
+  // Create bvh tree here
+  scene->buildBVH();
 }
 
 /*

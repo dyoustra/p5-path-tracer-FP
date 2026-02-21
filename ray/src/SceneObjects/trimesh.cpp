@@ -55,17 +55,33 @@ const char *Trimesh::doubleCheck() {
   return 0;
 }
 
+void Trimesh::buildAccelStructure() {
+  if (faces.size() <= 4) return;
+
+  std::vector<TrimeshFace *> facesCopy(faces.begin(), faces.end());
+  faceBVH = std::make_unique<BVHNode<TrimeshFace *>>(std::move(facesCopy));
+}
+
 bool Trimesh::intersectLocal(ray &r, isect &i) const {
   bool have_one = false;
-  for (auto face : faces) {
-    isect cur;
-    if (face->intersectLocal(r, cur)) {
-      if (!have_one || (cur.getT() < i.getT())) {
-        i = cur;
-        have_one = true;
+
+  if (faceBVH) {
+    have_one = faceBVH->intersect(r, i,
+        [](TrimeshFace *face, ray &r, isect &i) {
+          return face->intersectLocal(r, i);
+        });
+  } else {
+    for (auto face : faces) {
+      isect cur;
+      if (face->intersectLocal(r, cur)) {
+        if (!have_one || (cur.getT() < i.getT())) {
+          i = cur;
+          have_one = true;
+        }
       }
     }
   }
+
   if (!have_one)
     i.setT(1000.0);
   return have_one;

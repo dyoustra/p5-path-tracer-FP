@@ -83,6 +83,8 @@
         "thread": "cpp",
         "regex": "cpp",
         "expected": "cpp",
-        "__config": "cpp"
+        "__config": "cpp",
+        "scoped_allocator": "cpp",
+        "unordered_set": "cpp"
     }
 }

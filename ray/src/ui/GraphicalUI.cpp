@@ -166,7 +166,7 @@ void GraphicalUI::cb_aaThresholdSlides(Fl_Widget *o, void *) {
       int(((Fl_Slider *)o)->value());
 }
 
-void GraphicalUI::cb_kdTreeDepthSlides(Fl_Widget *o, void *) {
+void GraphicalUI::cb_bvhDepthSlides(Fl_Widget *o, void *) {
   ((GraphicalUI *)(o->user_data()))->m_nTreeDepth =
       int(((Fl_Slider *)o)->value());
 }
@@ -222,8 +222,8 @@ void GraphicalUI::cb_aaCheckButton(Fl_Widget *o, void *) {
 
 void GraphicalUI::cb_kdCheckButton(Fl_Widget *o, void *) {
   pUI = (GraphicalUI *)(o->user_data());
-  pUI->m_kdTree = (((Fl_Check_Button *)o)->value() == 1);
-  if (pUI->m_kdTree) {
+  pUI->m_bvh = (((Fl_Check_Button *)o)->value() == 1);
+  if (pUI->m_bvh) {
     pUI->m_treeDepthSlider->activate();
     pUI->m_leafSizeSlider->activate();
   } else {
@@ -601,8 +601,8 @@ GraphicalUI::GraphicalUI() : refreshInterval(10) {
   m_treeDepthSlider->step(1);
   m_treeDepthSlider->value(m_nTreeDepth);
   m_treeDepthSlider->align(FL_ALIGN_RIGHT);
-  m_treeDepthSlider->callback(cb_kdTreeDepthSlides);
-  if (!m_kdTree)
+  m_treeDepthSlider->callback(cb_bvhDepthSlides);
+  if (!m_bvh)
     m_treeDepthSlider->deactivate();
 
   // install kdleafsize slider
@@ -618,7 +618,7 @@ GraphicalUI::GraphicalUI() : refreshInterval(10) {
   m_leafSizeSlider->value(m_nLeafSize);
   m_leafSizeSlider->align(FL_ALIGN_RIGHT);
   m_leafSizeSlider->callback(cb_kdLeafSizeSlides);
-  if (!m_kdTree)
+  if (!m_bvh)
     m_leafSizeSlider->deactivate();
 
   // install cubemap filter width slider
@@ -637,11 +637,11 @@ GraphicalUI::GraphicalUI() : refreshInterval(10) {
   if (!m_usingCubeMap)
     m_filterSlider->deactivate();
 
-  // set up kdTree checkbox
+  // set up bvh checkbox
   m_kdCheckButton = new Fl_Check_Button(10, 293, 80, 20, "K-d Tree");
   m_kdCheckButton->user_data((void *)(this));
   m_kdCheckButton->callback(cb_kdCheckButton);
-  m_kdCheckButton->value(m_kdTree);
+  m_kdCheckButton->value(m_bvh);
 
   // set up cubeMap checkbox
   m_cubeMapCheckButton = new Fl_Check_Button(10, 349, 80, 20, "CubeMap");

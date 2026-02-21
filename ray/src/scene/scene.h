@@ -20,6 +20,7 @@
 #include "camera.h"
 #include "material.h"
 #include "ray.h"
+#include "bvh.h"
 
 #include <glm/geometric.hpp>
 #include <glm/mat3x3.hpp>
@@ -33,7 +34,6 @@ using std::unique_ptr;
 class Light;
 class Scene;
 
-template <typename Obj> class KdTree;
 
 // A SceneElement is anything that lives within a scene. The behavior is
 // intentionally very barebones, since all actual entities are descended
@@ -122,6 +122,9 @@ public:
     this->transform = transform;
   };
 
+  // Override to build sub-object acceleration structures (e.g. face BVH in Trimesh)
+  virtual void buildAccelStructure() {}
+
   Geometry(Scene *scene) : SceneElement(scene) {}
 
   // For debugging purposes, draws using OpenGL
@@ -172,6 +175,8 @@ public:
   void add(Light *light);
 
   bool intersect(ray &r, isect &i) const;
+
+  void buildBVH();
 
   auto beginLights() const { return lights.begin(); }
   auto endLights() const { return lights.end(); }
@@ -227,7 +232,7 @@ private:
   // hasBoundingBoxCapability() are exempt from this requirement.
   BoundingBox sceneBounds;
 
-  KdTree<Geometry> *kdtree;
+  std::unique_ptr<BVHNode<Geometry*>> bvh;
 
   mutable std::mutex intersectionCacheMutex;
 

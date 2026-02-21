@@ -5,7 +5,7 @@
 #include <memory>
 #include <vector>
 
-#include "../scene/kdTree.h"
+#include "../scene/bvh.h"
 #include "../scene/material.h"
 #include "../scene/ray.h"
 #include "../scene/scene.h"
@@ -29,6 +29,7 @@ class Trimesh : public SceneObject {
   VertColors vertColors;
   UVCoords uvCoords;
   BoundingBox localBounds;
+  std::unique_ptr<BVHNode<TrimeshFace *>> faceBVH;
 
 public:
   Trimesh(Scene *scene, Material *mat, MatrixTransform transform)
@@ -54,6 +55,8 @@ public:
   const char *doubleCheck();
 
   void generateNormals();
+
+  void buildAccelStructure() override;
 
   bool hasBoundingBoxCapability() const { return true; }
 
