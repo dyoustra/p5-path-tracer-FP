@@ -7,6 +7,10 @@
 #include <fstream>
 #include <sstream>
 
+#include "bbox.h"
+#include "ray.h"
+#include <glm/vec3.hpp>
+
 
 // Templated Bounding Volume Hierarchy for spatial acceleration.
 // works for both Geometry* (obj->intersect) and TrimeshFace* (face->intersectLocal).
@@ -15,7 +19,7 @@ class BVHNode {
 
 private:
     BoundingBox bbox;
-    T* object = nullptr;
+    T object = nullptr;
     std::unique_ptr<BVHNode<T>> left;
     std::unique_ptr<BVHNode<T>> right;
 
@@ -45,7 +49,7 @@ private:
 
     void build(std::vector<T>& objects) {
         // base case
-        if (objects.empty()) return;
+        assert(!objects.empty());
         if (objects.size() == 1) {
             object = objects[0];
             bbox = object->getBoundingBox();
@@ -54,7 +58,6 @@ private:
 
         // compute bounding box across all objects
         BoundingBox bigBBox = BoundingBox();
-        std::vector<BoundingBox> bboxes;
         for (auto& obj : objects) {
             bigBBox.merge(obj->getBoundingBox());
         }
@@ -63,14 +66,13 @@ private:
         int longestAxis = bigBBox.getLongestAxis();
 
         // split objects into two groups along the longest axis
-        // easy idea: split into two groups
         std::vector<T> leftObjects;
         std::vector<T> rightObjects;
 
         // median = min + (max - min) / 2
         double median = bigBBox.getMin()[longestAxis] + (bigBBox.getMax()[longestAxis] - bigBBox.getMin()[longestAxis]) / 2;
-        for (auto& bbox : bboxes) {
-            if (bbox.getMin()[longestAxis] < median) {
+        for (auto& obj : objects) {
+            if (obj->getBoundingBox().getMin()[longestAxis] < median) {
                 leftObjects.push_back(obj);
             } else {
                 rightObjects.push_back(obj);
@@ -78,16 +80,18 @@ private:
         }
 
         // recursively build left and right subtrees
-        left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
-        right = std::make_unique<BVHNode<T>>(std::move(rightObjects));
+        if (!leftObjects.empty()) {
+            left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
+        }
+        if (!rightObjects.empty()) {
+            right = std::make_unique<BVHNode<T>>(std::move(rightObjects));
+        }
         bbox = bigBBox;
     }
 
 public:
     BVHNode(std::vector<T> objs) {
-        if (!objs.empty()) {
-            build(objs);
-        }
+        build(objs);
     }
     bool isLeaf() const { return this->left == nullptr && this->right == nullptr; }
 

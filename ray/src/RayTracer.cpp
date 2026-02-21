@@ -259,7 +259,8 @@ void RayTracer::traceSetup(int w, int h) {
   
   // Create bvh tree here
   if (traceUI->bvhSwitch()) {
-  scene->buildBVH();
+    scene->buildBVH();
+  }
 }
 
 /*
