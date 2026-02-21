@@ -10,6 +10,8 @@
 
 using namespace std;
 
+extern bool debugMode;
+
 bool Geometry::intersect(ray &r, isect &i) const {
   double tmin, tmax;
   if (hasBoundingBoxCapability() && !(bounds.intersect(r, tmin, tmax)))
@@ -125,9 +127,16 @@ void Scene::buildBVH() {
       bvhObjects.push_back(obj);
     }
   }
-
+  
+  if (debugMode) {
+    printf("Building BVH with %d objects\n", bvhObjects.size());
+  }
   if (!bvhObjects.empty()) {
     bvh = std::make_unique<BVHNode<Geometry*>>(std::move(bvhObjects));
+  }
+  if (debugMode) {
+    printf("BVH built\n");
+    bvh->debug("bvh_debug.txt");
   }
 }
 
