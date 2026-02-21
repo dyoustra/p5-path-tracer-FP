@@ -142,27 +142,18 @@ void Scene::buildBVH() {
 
 bool Scene::intersect(ray &r, isect &i) const {
   bool have_one = false;
-
-  if (bvh) {
-    have_one = bvh->intersect(r, i,
-        [](Geometry *obj, ray &r, isect &i) {
-          return obj->intersect(r, i);
-        });
-  } else {
-    for (const auto &obj : objects) {
-      isect cur;
-      if (obj->intersect(r, cur)) {
-        if (!have_one || (cur.getT() < i.getT())) {
-          i = cur;
-          have_one = true;
-        }
+  
+  for (const auto &obj : objects) {
+    isect cur;
+    if (obj->intersect(r, cur)) {
+      if (!have_one || (cur.getT() < i.getT())) {
+        i = cur;
+        have_one = true;
       }
     }
   }
-
   if (!have_one)
     i.setT(1000.0);
-
   if (TraceUI::m_debug) {
     addToIntersectCache(std::make_pair(new ray(r), new isect(i)));
   }

@@ -42,7 +42,7 @@ public:
   int getFilterWidth() const { return m_nFilterWidth; }
   int getThreads() const { return m_threads; }
   bool aaSwitch() const { return m_antiAlias; }
-  bool kdSwitch() const { return m_bvh; }
+  bool bvhSwitch() const { return m_bvh; }
   bool shadowSw() const { return m_shadows; }
   bool smShadSw() const { return m_smoothshade; }
   bool bkFaceSw() const { return m_backface; }
@@ -110,7 +110,7 @@ protected:
   // reasons.
   bool m_displayDebuggingInfo = false;
   bool m_antiAlias = false;    // Is antialiasing on?
-  bool m_bvh = true;        // use kd-tree?
+  bool m_bvh = true;        // use bvh-tree?
   bool m_shadows = true;       // compute shadows?
   bool m_smoothshade = true;   // turn on/off smoothshading?
   bool m_backface = true;      // cull backfaces?

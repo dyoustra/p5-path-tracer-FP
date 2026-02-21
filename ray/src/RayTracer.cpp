@@ -24,7 +24,7 @@
 
 using namespace std;
 extern TraceUI *traceUI;
-bool debugMode = false;
+bool debugMode = true;
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
@@ -258,6 +258,7 @@ void RayTracer::traceSetup(int w, int h) {
   // additonal implementations here
   
   // Create bvh tree here
+  if (traceUI->bvhSwitch()) {
   scene->buildBVH();
 }
 
