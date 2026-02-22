@@ -17,6 +17,7 @@ public:
 
   glm::dvec3 getMin() const { return bmin; }
   glm::dvec3 getMax() const { return bmax; }
+  glm::dvec3 getCenter() const { return (bmin + bmax) / 2.0; }
   bool isEmpty() { return bEmpty; }
   void setEmpty() { bEmpty = true; }
 

@@ -11,13 +11,18 @@
 #include "ray.h"
 #include <glm/vec3.hpp>
 
-
 // Templated Bounding Volume Hierarchy for spatial acceleration.
 // works for both Geometry* (obj->intersect) and TrimeshFace* (face->intersectLocal).
 template <typename T>
 class BVHNode {
+    
+    enum class Heuristic {
+        SPATIAL_MEDIAN,
+        OBJECT_MEDIAN,
+    };
 
 private:
+    static const Heuristic heuristic = Heuristic::OBJECT_MEDIAN;
     BoundingBox bbox;
     T object = nullptr;
     std::unique_ptr<BVHNode<T>> left;
@@ -61,16 +66,33 @@ private:
         for (auto& obj : objects) {
             bigBBox.merge(obj->getBoundingBox());
         }
-
         // find the longest axis
         int longestAxis = bigBBox.getLongestAxis();
 
-        // split objects into two groups along the longest axis
         std::vector<T> leftObjects;
         std::vector<T> rightObjects;
+        switch (heuristic) {
+            case Heuristic::SPATIAL_MEDIAN:
+                splitSpatialMedian(objects, bigBBox, longestAxis, leftObjects, rightObjects);
+                break;
+            case Heuristic::OBJECT_MEDIAN:
+                splitObjectMedian(objects, longestAxis, leftObjects, rightObjects);
+                break;
+        }
 
-        // median = min + (max - min) / 2
-        double median = bigBBox.getMin()[longestAxis] + (bigBBox.getMax()[longestAxis] - bigBBox.getMin()[longestAxis]) / 2;
+        // recursively build left and right subtrees
+        if (!leftObjects.empty()) {
+            left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
+        }
+        if (!rightObjects.empty()) {
+            right = std::make_unique<BVHNode<T>>(std::move(rightObjects));
+        }
+        bbox = bigBBox;
+    }
+    
+    void splitSpatialMedian(std::vector<T>& objects, BoundingBox& bigBBox, int longestAxis,
+                            std::vector<T>& leftObjects, std::vector<T>& rightObjects) {
+        double median = bigBBox.getCenter()[longestAxis];
         for (auto& obj : objects) {
             if (obj->getBoundingBox().getMin()[longestAxis] < median) {
                 leftObjects.push_back(obj);
@@ -87,15 +109,18 @@ private:
             rightObjects.push_back(leftObjects.back());
             leftObjects.pop_back();
         }
+    }
 
-        // recursively build left and right subtrees
-        if (!leftObjects.empty()) {
-            left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
-        }
-        if (!rightObjects.empty()) {
-            right = std::make_unique<BVHNode<T>>(std::move(rightObjects));
-        }
-        bbox = bigBBox;
+    void splitObjectMedian(std::vector<T>& objects, int longestAxis,
+                           std::vector<T>& leftObjects, std::vector<T>& rightObjects) {
+        std::sort(objects.begin(), objects.end(), [&](const T& a, const T& b) {
+            return a->getBoundingBox().getCenter()[longestAxis]
+                 < b->getBoundingBox().getCenter()[longestAxis];
+        });
+
+        size_t mid = objects.size() / 2;
+        leftObjects.assign(objects.begin(), objects.begin() + mid);
+        rightObjects.assign(objects.begin() + mid, objects.end());
     }
 
 public:
