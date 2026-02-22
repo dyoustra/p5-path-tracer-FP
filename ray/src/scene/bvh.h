@@ -127,7 +127,7 @@ public:
     BVHNode(std::vector<T> objs) {
         build(objs);
     }
-    bool isLeaf() const { return this->left == nullptr && this->right == nullptr; }
+    bool isLeaf() const { return this->object; }
 
     // Prints the BVH tree structure. If filename is provided, writes to that file;
     // otherwise prints to stdout.
@@ -148,6 +148,42 @@ public:
         }
     }
 
-    bool intersect(ray& r, isect& i) const {}
+    // Works like scene intersect, where info is returned through the isect object
+    // Returns true if an intersection is found, false otherwise
+    // We'll go recursively
+    bool intersect(ray& r, isect& i) const {
+        double tmin, tmax;
+        // base cases
+        if (!this->bbox.intersect(r, tmin, tmax)) {
+            return false; // ray misses the bounding box
+        }
+        if (this->isLeaf()) {
+            if (this->object->intersect(r, i)) {
+                // intersection found with the object.
+                // isect object updated in the object's intersect method
+                return true;
+            }
+            // hit our bounding box, but no intersection with the object
+            return false;
+        }
+        
+        // recursive cases
+        isect current_i;
+        bool hit = false;
+        if (this->left && this->left->intersect(r, current_i)) {
+            if (current_i.getT() < i.getT()) {
+                i = current_i;
+                hit = true;
+            }
+        }
+        
+        if (this->right && this->right->intersect(r, current_i)) {
+            if (current_i.getT() < i.getT()) {
+                i = current_i;
+                hit = true;
+            }
+        }
+        return hit;
+    }
     
 };
