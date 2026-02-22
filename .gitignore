@@ -8,3 +8,5 @@ ray/third-party
 ray/.cache
 unarchived
 output.png
+
+bvh_debug.txt

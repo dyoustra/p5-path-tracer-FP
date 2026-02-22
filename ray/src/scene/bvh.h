@@ -79,6 +79,15 @@ private:
             }
         }
 
+        // fallback: if all objects ended up on one side, force a split
+        if (leftObjects.empty()) {
+            leftObjects.push_back(rightObjects.back());
+            rightObjects.pop_back();
+        } else if (rightObjects.empty()) {
+            rightObjects.push_back(leftObjects.back());
+            leftObjects.pop_back();
+        }
+
         // recursively build left and right subtrees
         if (!leftObjects.empty()) {
             left = std::make_unique<BVHNode<T>>(std::move(leftObjects));
