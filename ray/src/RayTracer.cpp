@@ -7,6 +7,7 @@
 #include "scene/light.h"
 #include "scene/material.h"
 #include "scene/ray.h"
+#include "SceneObjects/portal.h"
 
 #include "parser/JsonParser.h"
 #include "parser/Parser.h"
@@ -111,6 +112,17 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     const Material &m = rayIsect.getMaterial();
     colorC = m.shade(scene.get(), r, rayIsect);
     r.setAtten(colorC);
+    
+    // portal intersection
+    if (depth < traceUI->getPortalDepth()) {
+      const Portal* portal = dynamic_cast<const Portal*>(rayIsect.getObject());
+      if (portal && portal->getTarget()) {
+        // recursively trace the ray through the portal
+        // first compute transfer ray
+        ray transferRay = portal->transferRay(r, rayIsect)
+        
+      }
+    }
 
     // refraction
     bool hasTIR = false;
