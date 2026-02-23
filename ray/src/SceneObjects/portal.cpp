@@ -25,7 +25,7 @@ bool Portal::intersectCircle(ray &r, isect &i) const {
     glm::dvec3 P = r.at(t);
     
     double vibeCheck = P[0]*P[0] + P[1]*P[1];
-    if (vibeCheck <= 0.25 || vibeCheck >= 0.75) return false;
+    if (vibeCheck > 0.25) return false;
     
     i.setObject(this);
     i.setMaterial(this->getMaterial());

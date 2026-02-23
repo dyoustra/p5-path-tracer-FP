@@ -29,7 +29,7 @@ public:
     
     virtual BoundingBox ComputeLocalBoundingBox() override {
         BoundingBox localbounds;
-        localbounds.setMin(glm::dvec3(-0.5f, 0.5f, -RAY_EPSILON));
+        localbounds.setMin(glm::dvec3(-0.5f, -0.5f, -RAY_EPSILON));
         localbounds.setMax(glm::dvec3(0.5f, 0.5f, RAY_EPSILON));
         return localbounds;
       }
