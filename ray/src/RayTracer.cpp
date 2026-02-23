@@ -1,5 +1,6 @@
 // The main ray tracer.
 
+#include <_stdlib.h>
 #pragma warning(disable : 4786)
 
 #include "RayTracer.h"
@@ -18,6 +19,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
 #include <string.h> // for memset
+#include <random>
 
 #include <fstream>
 #include <iostream>
@@ -25,6 +27,13 @@
 using namespace std;
 extern TraceUI *traceUI;
 bool debugMode = false;
+
+enum class AASamplingMethod {
+  Jittered, // random offset [0, 1)
+  Centered, // 0.5 offset
+};
+
+AASamplingMethod aaSamplingMethod = AASamplingMethod::Jittered;
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
@@ -301,6 +310,9 @@ int RayTracer::aaImage() {
     return 0;
   }
   
+  // Initialize the random number generator and distribution for each thread.
+  static thread_local std::mt19937 generator(std::random_device{}());
+  std::uniform_real_distribution<double> distribution(0.0, 1.0);  
   int aaCount = 0;
   for (int i = 0; i < buffer_width; i++) {
     for (int j = 0; j < buffer_height; j++) {
@@ -333,8 +345,16 @@ int RayTracer::aaImage() {
         glm::dvec3 aggregatedColor = glm::dvec3(0.0, 0.0, 0.0);
         for (int k = 0; k < samples; k++) {
           for (int l = 0; l < samples; l++) {
-            double x = i + (k + 0.5) / samples;
-            double y = j + (l + 0.5) / samples;
+            double x, y;
+            // Each sub-pixel cell spans from (k/samples, l/samples) to ((k+1)/samples, (l+1)/samples)
+            // within the pixel. Place the sample at a random location within that cell.
+            if (aaSamplingMethod == AASamplingMethod::Centered) {
+              x = i + (k + 0.5) / samples;
+              y = j + (l + 0.5) / samples;
+            } else if (aaSamplingMethod == AASamplingMethod::Jittered) {
+              x = i + (k + distribution(generator)) / samples;
+              y = j + (l + distribution(generator)) / samples;
+            }
             // have to normalize x and y to be in the range [0, 1] for trace() (works in buffer coordinates, not pixel coordinates)
             aggregatedColor += trace(x / buffer_width, y / buffer_height); // trace doesn't write to buffer, tracePixel does
           }
