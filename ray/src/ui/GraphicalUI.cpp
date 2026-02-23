@@ -638,7 +638,7 @@ GraphicalUI::GraphicalUI() : refreshInterval(10) {
     m_filterSlider->deactivate();
 
   // set up bvh checkbox
-  m_bvhCheckButton = new Fl_Check_Button(10, 293, 80, 20, "K-d Tree");
+  m_bvhCheckButton = new Fl_Check_Button(10, 293, 80, 20, "bvh Tree");
   m_bvhCheckButton->user_data((void *)(this));
   m_bvhCheckButton->callback(cb_bvhCheckButton);
   m_bvhCheckButton->value(m_bvh);
