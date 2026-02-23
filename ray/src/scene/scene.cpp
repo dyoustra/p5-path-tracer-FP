@@ -142,13 +142,16 @@ void Scene::buildBVH() {
 
 bool Scene::intersect(ray &r, isect &i) const {
   bool have_one = false;
-  
-  for (const auto &obj : objects) {
-    isect cur;
-    if (obj->intersect(r, cur)) {
-      if (!have_one || (cur.getT() < i.getT())) {
-        i = cur;
-        have_one = true;
+  if (bvh) {
+    have_one = bvh->intersect(r, i);
+  } else {
+    for (const auto &obj : objects) {
+      isect cur;
+      if (obj->intersect(r, cur)) {
+        if (!have_one || (cur.getT() < i.getT())) {
+          i = cur;
+          have_one = true;
+        }
       }
     }
   }

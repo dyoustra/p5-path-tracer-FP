@@ -29,7 +29,7 @@ class Trimesh : public SceneObject {
   VertColors vertColors;
   UVCoords uvCoords;
   BoundingBox localBounds;
-  std::unique_ptr<BVHNode<TrimeshFace *>> faceBVH;
+  std::unique_ptr<BVHNode<TrimeshFace*>> faceBVH;
 
 public:
   Trimesh(Scene *scene, Material *mat, MatrixTransform transform)
