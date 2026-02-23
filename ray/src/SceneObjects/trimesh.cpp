@@ -101,12 +101,20 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   }
 
   // get intersection point, bary coords
-  glm::dvec3 C = r.at(t);
-  glm::dvec2 bary = getBarycentrics(C);
-  bool intersect = baryIsInside(bary);
+  glm::dvec3 P = r.at(t);
+  glm::dvec3 A = this->parent->vertices[this->ids[0]];
+  glm::dvec3 B = this->parent->vertices[this->ids[1]];
+  glm::dvec3 C = this->parent->vertices[this->ids[2]];
+  double ineq1 = glm::dot(glm::cross(B - A, P - A), this->normal);
+  double ineq2 = glm::dot(glm::cross(C - B, P - B), this->normal);
+  double ineq3 = glm::dot(glm::cross(A - C, P - C), this->normal);
+  bool intersect = ineq1 >= 0 && ineq2 >= 0 && ineq3 >= 0;
   if (!intersect) {
     return false;
   }
+
+  glm::dvec2 bary = getBarycentrics(P);
+  bool intersect = baryIsInside(bary);
   double alpha = 1 - bary.x - bary.y;
   double beta = bary.x;
   double gamma = bary.y;
