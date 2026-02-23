@@ -171,14 +171,14 @@ public:
         isect current_i;
         bool hit = false;
         if (this->left && this->left->intersect(r, current_i)) {
-            if (current_i.getT() < i.getT()) {
+            if (!hit || current_i.getT() < i.getT()) {
                 i = current_i;
                 hit = true;
             }
         }
         
         if (this->right && this->right->intersect(r, current_i)) {
-            if (current_i.getT() < i.getT()) {
+            if (!hit || current_i.getT() < i.getT()) {
                 i = current_i;
                 hit = true;
             }
