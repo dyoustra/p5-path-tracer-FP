@@ -43,6 +43,7 @@ void TraceUI::loadFromJson(const char *file) {
   load(json, "threads", m_threads);
   load(json, "size", m_nSize);
   load(json, "recursion_depth", m_nDepth);
+  load(json, "portal_depth", m_nPortalDepth);
   load(json, "threshold", m_nThreshold);
   load(json, "blocksize", m_nBlockSize);
   load(json, "supersamples", m_nSuperSamples);

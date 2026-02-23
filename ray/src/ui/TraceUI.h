@@ -33,6 +33,7 @@ public:
   // accessors:
   int getSize() const { return m_nSize; }
   int getDepth() const { return m_nDepth; }
+  int getPortalDepth() const { return m_nPortalDepth; }
   int getBlockSize() const { return m_nBlockSize; }
   double getThreshold() const { return (double)m_nThreshold * 0.001; }
   double getAaThreshold() const { return (double)m_nAaThreshold * 0.001; }
@@ -95,6 +96,7 @@ protected:
 
   int m_nSize = 512;        // Size of the traced image
   int m_nDepth = 0;         // Max depth of recursion
+  int m_nPortalDepth = 1;   // Max depth of portal recursion
   int m_nThreshold = 0;     // Threshold for interpolation within block
   int m_nBlockSize = 4;     // Blocksize (square, even, power of 2 preferred)
   int m_nSuperSamples = 3;  // Supersampling rate (1-d) for antialiasing
