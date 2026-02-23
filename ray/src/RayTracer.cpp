@@ -24,7 +24,7 @@
 
 using namespace std;
 extern TraceUI *traceUI;
-bool debugMode = true;
+bool debugMode = false;
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
