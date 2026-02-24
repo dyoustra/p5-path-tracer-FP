@@ -235,6 +235,7 @@ public:
   bool Recur() const { return _recur; }
   bool Spec() const { return _spec; }
   bool Both() const { return _both; }
+  bool Emis() const { return _emis; }
 
 private:
   MaterialParameter _ke; // emissive (emits light)
@@ -249,6 +250,7 @@ private:
   bool _recur; // the material is reflective or transmissive
   bool _spec;  // any kind of specular? (specular or reflection)
   bool _both;  // reflection and transmission (reflects and transmits light)
+  bool _emis;  // emissive 
 
   MaterialParameter _shininess;
   MaterialParameter _index; // index of refraction
@@ -256,6 +258,7 @@ private:
   void setBools() {
     _refl = !_kr.isZero();
     _trans = !_kt.isZero();
+    _emis = !_ke.isZero();
     _recur = _refl || _trans;
     _spec = _refl || !_ks.isZero();
     _both = _refl && _trans;

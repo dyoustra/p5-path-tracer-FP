@@ -144,14 +144,29 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, int 
     if (r.type() == ray::REFRACTION || r.type() == ray::REFLECTION) {
       bool insideObject = glm::dot(r.getDirection(), rayIsect.getN()) > 0;
       glm::dvec3 transmittance = glm::dvec3(1.0, 1.0, 1.0);
+      double d = glm::length(r.at(rayIsect.getT()) - r.getPosition());
       if (insideObject && m.Trans()) {
-        double d = glm::length(r.at(rayIsect.getT()) - r.getPosition());
         transmittance = glm::dvec3(
             std::pow(m.kt(rayIsect).r, d),
             std::pow(m.kt(rayIsect).g, d),
             std::pow(m.kt(rayIsect).b, d)
         );
         colorC *= transmittance;
+        if (m.Emis()) {
+        /* 
+            --- Radioactive Goop Math (Derived from Radiative Transfer Equation) ---
+            Let D = distance traveled through the object.
+            Let Transmittance (T) = pow(_kt, D) 
+
+            Integrated Volumetric Equation for Whitted Tracer:
+            L_total = (L_background * T) + (_ke * D)
+
+            Logic: 
+            1. Background light (L_background) is dimmed by Transmittance (T).
+            2. Emissive light (_ke) is integrated (added) along the path length (D).
+          */
+          colorC += m.ke(rayIsect) * d;
+        }
       }
     }
   } else {
