@@ -108,6 +108,7 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &previousRay, const glm::dvec
     if (m.Trans()) {
       bool inside = glm::dot(shadowRay.getDirection(), shadowIsect.getN()) > 0;
       glm::dvec3 transmittance = glm::dvec3(1.0, 1.0, 1.0);
+      glm::dvec3 color = shadowAttenuation(shadowRay, shadowRay.at(shadowIsect.getT()), shadowIsect);
       if (inside) {
         // calculate distance in object, then do kt^d
         double d = glm::length(shadowRay.at(shadowIsect.getT()) - p);
