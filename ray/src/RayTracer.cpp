@@ -1,6 +1,6 @@
 // The main ray tracer.
 
-#include <_stdlib.h>
+#include <stdlib.h>
 #pragma warning(disable : 4786)
 
 #include "RayTracer.h"
