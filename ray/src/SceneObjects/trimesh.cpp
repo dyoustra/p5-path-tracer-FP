@@ -9,6 +9,7 @@ extern TraceUI *traceUI;
 extern TraceUI *traceUI;
 
 using namespace std;
+extern bool debugMode;
 
 Trimesh::~Trimesh() {
   for (auto f : faces)
@@ -57,7 +58,14 @@ const char *Trimesh::doubleCheck() {
 
 void Trimesh::buildAccelStructure() {
   if (faces.size() <= 4) return; // not worth it to build a BVH for less than 4 faces
+  if (debugMode) {
+    printf("Building Trimesh BVH with %d faces\n", faces.size());
+  }
   faceBVH = std::make_unique<BVHNode<TrimeshFace *>>(std::move(faces));
+  if (debugMode) {
+    printf("Trimesh BVH built\n");
+    faceBVH->debug("/tmp/trimesh_bvh_debug.txt");
+  }
 }
 
 bool Trimesh::intersectLocal(ray &r, isect &i) const {

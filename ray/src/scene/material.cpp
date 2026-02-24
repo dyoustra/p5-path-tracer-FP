@@ -19,9 +19,6 @@ Material::~Material() {}
 // Apply the phong model to this point on the surface of the object, returning
 // the color of that point.
 glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
-  if (debugMode) {
-    std::cout << "Debugging Phong code..." << std::endl;
-  }
 
   glm::dvec3 radiance = glm::dvec3(0, 0, 0);
 
