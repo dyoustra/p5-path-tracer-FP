@@ -149,6 +149,7 @@ class SceneObject : public Geometry {
 public:
   const Material &getMaterial() const { return this->material; };
   void setMaterial(Material *m) { this->material = *m; };
+  virtual bool castsShadow() const { return true; }
 
   void glDraw(int quality, bool actualMaterials, bool actualTextures) const;
 

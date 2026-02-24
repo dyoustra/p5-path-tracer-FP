@@ -25,6 +25,11 @@ glm::dvec3 DirectionalLight::shadowAttenuation(const ray &previousRay, const glm
   isect shadowIsect;
   if (scene->intersect(shadowRay, shadowIsect)) {
     // shadowIsect populated
+    // Portals are transparent to shadow rays
+    if (shadowIsect.getObject() && !shadowIsect.getObject()->castsShadow()) {
+      const isect shadowIsectRef = shadowIsect;
+      return shadowAttenuation(shadowRay, shadowRay.at(shadowIsect.getT()), shadowIsectRef);
+    }
     Material m = shadowIsect.getMaterial();
     if (m.Trans()) {
       // transmissive.
@@ -91,7 +96,13 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &previousRay, const glm::dvec
       // shadow ray hits light before reaching object
       return glm::dvec3(1.0, 1.0, 1.0);
     }
-    
+
+    // Portals are transparent to shadow rays
+    if (shadowIsect.getObject() && !shadowIsect.getObject()->castsShadow()) {
+      const isect shadowIsectRef = shadowIsect;
+      return shadowAttenuation(shadowRay, shadowRay.at(shadowIsect.getT()), shadowIsectRef);
+    }
+
     // shadowIsect populated
     Material m = shadowIsect.getMaterial();
     if (m.Trans()) {

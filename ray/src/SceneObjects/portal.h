@@ -32,6 +32,7 @@ public:
     ray transferRay(const ray& incoming, const isect& hit) const;
     
     virtual bool intersectLocal(ray &r, isect &i) const override;
+    virtual bool castsShadow() const override { return false; }
     virtual bool hasBoundingBoxCapability() const override { return true; }
     virtual BoundingBox ComputeLocalBoundingBox() override {
         BoundingBox localbounds;

@@ -76,10 +76,13 @@ ray Portal::transferRay(const ray& incoming, const isect& hit) const {
     
     glm::dvec3 origin = this->transform.globalToLocalCoords(incoming.getPosition());
     glm::dvec3 localD = this->transform.globalToLocalCoords(incoming.getPosition() + incoming.getDirection()) - origin;
-    localD[2] = -localD[2]; // flip direction for outgoing ray
+    localD[2] = -localD[2]; // entering A = exiting B
     glm::dvec3 bOrigin = this->target->transform.localToGlobalCoords((glm::dvec3(0.0, 0.0, 0.0)));
     glm::dvec3 newGlobalD = this->target->transform.localToGlobalCoords(localD) - bOrigin;
     newGlobalD = glm::normalize(newGlobalD);
     
-    return ray(newGlobalP, newGlobalD, incoming.getAtten(), incoming.type());
+    // Offset exit point along the exit direction to clear B's surface.
+    ray transferred(newGlobalP, newGlobalD, incoming.getAtten(), incoming.type());
+    transferred.epsilonOffset(newGlobalD); // stop self collision
+    return transferred;
 }
