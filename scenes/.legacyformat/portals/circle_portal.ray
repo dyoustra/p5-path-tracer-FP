@@ -1,0 +1,76 @@
+SBT-raytracer 1.0
+
+// circle_portal.ray
+// Two circular portals. Camera looks at the left portal
+// and sees through to a green sphere behind the right portal.
+
+camera
+{
+	position = (0, 0, 8);
+	viewdir = (0, 0, -1);
+	updir = (0, 1, 0);
+}
+
+point_light
+{
+	position = (3, 5, 8);
+	color = (1, 1, 1);
+	constant_attenuation_coeff = 0.25;
+	linear_attenuation_coeff = 0.01;
+	quadratic_attenuation_coeff = 0.01;
+}
+
+// Back wall
+translate( 0, 0, -8,
+	scale( 20, 20, 1,
+		square {
+			material = {
+				diffuse = (0.3, 0.3, 0.35);
+			}
+		} ) )
+
+// Floor
+translate( 0, -3, 0,
+	scale( 20, 20, 1,
+		rotate( 1, 0, 0, -1.5708,
+			square {
+				material = {
+					diffuse = (0.35, 0.35, 0.3);
+				}
+			} ) ) )
+
+// Green sphere behind the right portal
+translate( 5, 0, -4,
+	scale( 1.5, 1.5, 1.5,
+		sphere {
+			material = {
+				diffuse = (0.1, 0.8, 0.2);
+				specular = (1, 1, 1);
+				shininess = 64.0;
+			}
+		} ) )
+
+// Left portal (circle, blue tint) - faces camera
+translate( -2, 0, 0,
+	scale( 3, 3, 1,
+		portal {
+			name = "in";
+			partner = "out";
+			shape = "circle";
+			material = {
+				emissive = (0.05, 0.1, 0.4);
+			}
+		} ) )
+
+// Right portal (circle, orange tint) - faces the green sphere
+translate( 5, 0, -2,
+	rotate( 0, 1, 0, 3.14159,
+		scale( 3, 3, 1,
+			portal {
+				name = "out";
+				partner = "in";
+				shape = "circle";
+				material = {
+					emissive = (0.4, 0.2, 0.05);
+				}
+			} ) ) )

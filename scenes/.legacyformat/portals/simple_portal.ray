@@ -1,0 +1,68 @@
+SBT-raytracer 1.0
+
+// simple_portal.ray
+// Two rectangle portals facing the camera.
+// Left portal (blue) links to right portal (orange).
+// A red sphere sits behind the right portal — you should
+// see it through the left portal.
+
+camera
+{
+	position = (0, 0, 10);
+	viewdir = (0, 0, -1);
+	updir = (0, 1, 0);
+}
+
+point_light
+{
+	position = (5, 5, 10);
+	color = (1, 1, 1);
+	constant_attenuation_coeff = 0.25;
+	linear_attenuation_coeff = 0.01;
+	quadratic_attenuation_coeff = 0.01;
+}
+
+// Floor
+translate( 0, -2, 0,
+	scale( 20, 20, 1,
+		rotate( 1, 0, 0, -1.5708,
+			square {
+				material = {
+					diffuse = (0.4, 0.4, 0.4);
+				}
+			} ) ) )
+
+// Red sphere behind the right portal (not directly visible from camera)
+translate( 4, 0, -5,
+	sphere {
+		material = {
+			diffuse = (0.9, 0.1, 0.1);
+			specular = (1, 1, 1);
+			shininess = 50.0;
+		}
+	} )
+
+// Left portal (blue) - faces toward camera (+z)
+translate( -3, 0, 0,
+	scale( 2, 3, 1,
+		portal {
+			name = "blue";
+			partner = "orange";
+			shape = "rectangle";
+			material = {
+				emissive = (0.1, 0.2, 0.8);
+			}
+		} ) )
+
+// Right portal (orange) - faces toward the sphere (-z)
+translate( 4, 0, -2,
+	rotate( 0, 1, 0, 3.14159,
+		scale( 2, 3, 1,
+			portal {
+				name = "orange";
+				partner = "blue";
+				shape = "rectangle";
+				material = {
+					emissive = (0.8, 0.4, 0.1);
+				}
+			} ) ) )

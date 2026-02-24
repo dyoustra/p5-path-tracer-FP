@@ -1,0 +1,104 @@
+SBT-raytracer 1.0
+
+// portal_right_angle.ray
+// Portal A on the back wall, Portal B on the right wall.
+// Camera looks straight ahead at Portal A and sees
+// what's in front of the right wall (a yellow sphere)
+// through a 90-degree portal redirect.
+
+camera
+{
+	position = (0, 0, 8);
+	viewdir = (0, 0, -1);
+	updir = (0, 1, 0);
+}
+
+point_light
+{
+	position = (0, 5, 5);
+	color = (1, 1, 1);
+	constant_attenuation_coeff = 0.25;
+	linear_attenuation_coeff = 0.01;
+	quadratic_attenuation_coeff = 0.01;
+}
+
+ambient_light
+{
+	color = (0.2, 0.2, 0.2);
+}
+
+// Floor
+translate( 0, -3, 0,
+	scale( 20, 20, 1,
+		rotate( 1, 0, 0, -1.5708,
+			square {
+				material = {
+					diffuse = (0.5, 0.5, 0.5);
+				}
+			} ) ) )
+
+// Back wall
+translate( 0, 0, -5,
+	scale( 20, 20, 1,
+		square {
+			material = {
+				diffuse = (0.4, 0.3, 0.3);
+			}
+		} ) )
+
+// Right wall
+translate( 8, 0, 0,
+	scale( 20, 20, 1,
+		rotate( 0, 1, 0, 1.5708,
+			square {
+				material = {
+					diffuse = (0.3, 0.3, 0.4);
+				}
+			} ) ) )
+
+// Yellow sphere in front of the right wall
+// (not visible from camera, but visible through portal)
+translate( 5, 0, 0,
+	sphere {
+		material = {
+			diffuse = (0.9, 0.8, 0.1);
+			specular = (1, 1, 1);
+			shininess = 64.0;
+		}
+	} )
+
+// Small blue sphere directly visible (for reference)
+translate( -3, -1, 2,
+	scale( 0.8, 0.8, 0.8,
+		sphere {
+			material = {
+				diffuse = (0.1, 0.3, 0.9);
+				specular = (1, 1, 1);
+				shininess = 64.0;
+			}
+		} ) )
+
+// Portal A on the back wall - faces camera (+z)
+translate( 0, 0, -4.9,
+	scale( 3, 3, 1,
+		portal {
+			name = "wall_front";
+			partner = "wall_right";
+			shape = "rectangle";
+			material = {
+				emissive = (0.1, 0.2, 0.6);
+			}
+		} ) )
+
+// Portal B on the right wall - faces left (-x), 90 degrees from A
+translate( 7.9, 0, 0,
+	rotate( 0, 1, 0, 1.5708,
+		scale( 3, 3, 1,
+			portal {
+				name = "wall_right";
+				partner = "wall_front";
+				shape = "rectangle";
+				material = {
+					emissive = (0.6, 0.3, 0.1);
+				}
+			} ) ) )
