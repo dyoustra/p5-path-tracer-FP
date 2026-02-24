@@ -1,10 +1,13 @@
+#ifndef __PORTAL_H__
+#define __PORTAL_H__
+
 #include "../scene/scene.h"
 #include "../scene/ray.h"
 #include "../scene/material.h"
 #include <glm/vec3.hpp>
 
 class Portal : public SceneObject {
-
+public:
 enum class PortalType {
     CIRCLE,
     RECTANGLE,
@@ -18,12 +21,13 @@ PortalType type;
     bool intersectRectangle(ray &r, isect &i) const;
 
 public:
-    Portal(Scene *scene, Material *mat, Portal *target, PortalType type) : SceneObject(scene, mat) {
+    Portal(Scene *scene, Material *mat, PortalType type) : SceneObject(scene, mat) {
         this->type = type;
-        this->target = target;
+        this->target = nullptr;
     }
     PortalType getType() const { return type; }
     Portal* getTarget() const { return target; }
+    void setTarget(Portal* t) { target = t; }
     
     ray transferRay(const ray& incoming, const isect& hit) const;
     
@@ -37,3 +41,5 @@ public:
       }
 
 };
+
+#endif // __PORTAL_H__

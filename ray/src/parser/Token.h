@@ -92,7 +92,10 @@ enum SYMBOL {
   SHININESS,
   INDEX,
   NAME,
-  MAP
+  MAP,
+  PORTAL,
+  PARTNER,
+  SHAPE
 };
 
 // Helper functions

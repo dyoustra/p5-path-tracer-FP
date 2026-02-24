@@ -22,6 +22,7 @@
 #include "../SceneObjects/Sphere.h"
 #include "../SceneObjects/Square.h"
 #include "../SceneObjects/trimesh.h"
+#include "../SceneObjects/portal.h"
 #include "../scene/light.h"
 #include "../scene/scene.h"
 
@@ -122,6 +123,8 @@ private:
   void parseCone(Scene *scene, TransformNode *transform, const Material &mat);
   void parseTrimesh(Scene *scene, TransformNode *transform,
                     const Material &mat);
+  void parsePortal(Scene *scene, TransformNode *transform,
+                   const Material &mat);
   void parseFaces(std::list<glm::dvec3> &faces);
 
   // Parse transforms
@@ -160,6 +163,11 @@ private:
   Tokenizer &_tokenizer;
   mmap materials;
   std::string _basePath;
+
+  // Portal name-to-object mapping for deferred partner linking
+  std::map<string, Portal*> portalsByName;
+  std::map<Portal*, string> portalPartnerNames;
+  void resolvePortalPartners();
 };
 
 #endif

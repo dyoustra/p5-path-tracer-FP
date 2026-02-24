@@ -48,6 +48,7 @@ Scene *Parser::parseScene() {
     case CYLINDER:
     case CONE:
     case TRIMESH:
+    case PORTAL:
     case TRANSLATE:
     case ROTATE:
     case SCALE:
@@ -75,6 +76,7 @@ Scene *Parser::parseScene() {
       _tokenizer.Read(SEMICOLON);
       break;
     case EOFSYM:
+      resolvePortalPartners();
       return scene;
     default:
       throw SyntaxErrorException("Expected: geometry, camera, or light "
@@ -153,6 +155,7 @@ void Parser::parseTransformableElement(Scene *scene, TransformNode *transform,
   case CYLINDER:
   case CONE:
   case TRIMESH:
+  case PORTAL:
   case TRANSLATE:
   case ROTATE:
   case SCALE:
@@ -181,6 +184,7 @@ void Parser::parseGroup(Scene *scene, TransformNode *transform,
     case CYLINDER:
     case CONE:
     case TRIMESH:
+    case PORTAL:
     case TRANSLATE:
     case ROTATE:
     case SCALE:
@@ -222,6 +226,9 @@ void Parser::parseGeometry(Scene *scene, TransformNode *transform,
     return;
   case TRIMESH:
     parseTrimesh(scene, transform, mat);
+    return;
+  case PORTAL:
+    parsePortal(scene, transform, mat);
     return;
   case TRANSLATE:
     parseTranslate(scene, transform, mat);
@@ -1009,5 +1016,72 @@ MaterialParameter Parser::parseScalarMaterialParameter(Scene *scene) {
     double value = parseScalar();
     _tokenizer.CondRead(SEMICOLON);
     return MaterialParameter(value);
+  }
+}
+
+void Parser::parsePortal(Scene *scene, TransformNode *transform,
+                         const Material &mat) {
+  Material *newMat = 0;
+  string portalName;
+  string partnerName;
+  Portal::PortalType portalType = Portal::PortalType::RECTANGLE; // default
+
+  _tokenizer.Read(PORTAL);
+  _tokenizer.Read(LBRACE);
+
+  for (;;) {
+    const Token *t = _tokenizer.Peek();
+
+    switch (t->kind()) {
+    case MATERIAL:
+      delete newMat;
+      newMat = parseMaterialExpression(scene, mat);
+      break;
+    case NAME:
+      portalName = parseIdentExpression();
+      break;
+    case PARTNER:
+      partnerName = parseIdentExpression();
+      break;
+    case SHAPE: {
+      string shapeName = parseIdentExpression();
+      if (shapeName == "circle")
+        portalType = Portal::PortalType::CIRCLE;
+      else if (shapeName == "rectangle")
+        portalType = Portal::PortalType::RECTANGLE;
+      else
+        throw SyntaxErrorException("Expected: 'circle' or 'rectangle'", _tokenizer);
+      break;
+    }
+    case RBRACE: {
+      _tokenizer.Read(RBRACE);
+      if (portalName.empty())
+        throw SyntaxErrorException("Portal requires a 'name' attribute", _tokenizer);
+
+      Portal *portal = new Portal(scene, newMat ? newMat : new Material(mat), portalType);
+      portal->setTransform(transform->transform());
+      scene->add(portal);
+
+      portalsByName[portalName] = portal;
+      if (!partnerName.empty())
+        portalPartnerNames[portal] = partnerName;
+
+      return;
+    }
+    default:
+      throw SyntaxErrorException("Expected: portal attributes", _tokenizer);
+    }
+  }
+}
+
+void Parser::resolvePortalPartners() {
+  for (auto &[portal, partnerName] : portalPartnerNames) {
+    auto it = portalsByName.find(partnerName);
+    if (it == portalsByName.end()) {
+      ostringstream oss;
+      oss << "Portal partner '" << partnerName << "' not found";
+      throw ParserException(oss.str());
+    }
+    portal->setTarget(it->second);
   }
 }

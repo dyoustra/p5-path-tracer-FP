@@ -83,6 +83,9 @@ string getNameForToken(const SYMBOL kind) {
     tokenNames[INDEX] = "index";
     tokenNames[NAME] = "name";
     tokenNames[MAP] = "map";
+    tokenNames[PORTAL] = "portal";
+    tokenNames[PARTNER] = "partner";
+    tokenNames[SHAPE] = "shape";
   }
   // search tokenNames table
   std::map<int, string>::const_iterator itr = tokenNames.find(kind);
@@ -158,6 +161,9 @@ SYMBOL lookupReservedWord(const string &ident) {
     reservedWords["true"] = SYMTRUE;
     reservedWords["updir"] = UPDIR;
     reservedWords["viewdir"] = VIEWDIR;
+    reservedWords["portal"] = PORTAL;
+    reservedWords["partner"] = PARTNER;
+    reservedWords["shape"] = SHAPE;
   }
 
   // search ReservedWords table
