@@ -54,6 +54,17 @@ translate( 4, 0, -8,
 			}
 		} ) )
 
+// Green sphere behind the left portal (visible through the right portal's cutout)
+translate( -3, 0, -6,
+	scale( 2, 2, 2,
+		sphere {
+			material = {
+				diffuse = (0.1, 0.8, 0.2);
+				specular = (1, 1, 1);
+				shininess = 50.0;
+			}
+		} ) )
+
 // Left portal (blue) - faces toward camera (+z)
 translate( -3, 0, 0,
 	scale( 2, 3, 1,
