@@ -18,8 +18,18 @@ point_light
 	position = (5, 5, 10);
 	color = (1, 1, 1);
 	constant_attenuation_coeff = 0.25;
-	linear_attenuation_coeff = 0.01;
-	quadratic_attenuation_coeff = 0.01;
+	linear_attenuation_coeff = 0.003;
+	quadratic_attenuation_coeff = 0.001;
+}
+
+// Fill light from other side
+point_light
+{
+	position = (-5, 3, -5);
+	color = (0.6, 0.6, 0.8);
+	constant_attenuation_coeff = 0.25;
+	linear_attenuation_coeff = 0.003;
+	quadratic_attenuation_coeff = 0.001;
 }
 
 // Floor
@@ -33,14 +43,16 @@ translate( 0, -2, 0,
 			} ) ) )
 
 // Red sphere behind the right portal (not directly visible from camera)
-translate( 4, 0, -5,
-	sphere {
-		material = {
-			diffuse = (0.9, 0.1, 0.1);
-			specular = (1, 1, 1);
-			shininess = 50.0;
-		}
-	} )
+// Made large (radius 3) to catch transferred rays easily
+translate( 4, 0, -8,
+	scale( 3, 3, 3,
+		sphere {
+			material = {
+				diffuse = (0.9, 0.1, 0.1);
+				specular = (1, 1, 1);
+				shininess = 50.0;
+			}
+		} ) )
 
 // Left portal (blue) - faces toward camera (+z)
 translate( -3, 0, 0,

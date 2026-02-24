@@ -18,8 +18,18 @@ point_light
 	position = (0, 5, 5);
 	color = (1, 1, 1);
 	constant_attenuation_coeff = 0.25;
-	linear_attenuation_coeff = 0.01;
-	quadratic_attenuation_coeff = 0.01;
+	linear_attenuation_coeff = 0.003;
+	quadratic_attenuation_coeff = 0.001;
+}
+
+// Light visible from portal B's side (illuminates the yellow sphere)
+point_light
+{
+	position = (3, 5, 0);
+	color = (0.8, 0.8, 0.8);
+	constant_attenuation_coeff = 0.25;
+	linear_attenuation_coeff = 0.003;
+	quadratic_attenuation_coeff = 0.001;
 }
 
 ambient_light
@@ -92,7 +102,7 @@ translate( 0, 0, -4.9,
 
 // Portal B on the right wall - faces left (-x), 90 degrees from A
 translate( 7.9, 0, 0,
-	rotate( 0, 1, 0, 1.5708,
+	rotate( 0, 1, 0, -1.5708,
 		scale( 3, 3, 1,
 			portal {
 				name = "wall_right";

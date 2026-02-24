@@ -16,8 +16,8 @@ point_light
 	position = (3, 5, 8);
 	color = (1, 1, 1);
 	constant_attenuation_coeff = 0.25;
-	linear_attenuation_coeff = 0.01;
-	quadratic_attenuation_coeff = 0.01;
+	linear_attenuation_coeff = 0.003;
+	quadratic_attenuation_coeff = 0.001;
 }
 
 // Back wall
