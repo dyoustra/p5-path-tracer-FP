@@ -114,7 +114,6 @@ bool TrimeshFace::intersectLocal(ray &r, isect &i) const {
   }
 
   glm::dvec2 bary = getBarycentrics(P);
-  bool intersect = baryIsInside(bary);
   double alpha = 1 - bary.x - bary.y;
   double beta = bary.x;
   double gamma = bary.y;
