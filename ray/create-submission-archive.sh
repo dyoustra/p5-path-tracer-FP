@@ -8,6 +8,7 @@ mkdir ray
 # Copy important things into it.
 cp -r src ray
 cp -r cmake ray
+cp -r scenes ray
 cp README.md ray
 cp CMakeLists.txt ray
 
