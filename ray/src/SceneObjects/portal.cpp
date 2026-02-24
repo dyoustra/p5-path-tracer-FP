@@ -71,10 +71,15 @@ bool Portal::intersectRectangle(ray &r, isect &i) const {
 
 ray Portal::transferRay(const ray& incoming, const isect& hit) const {
     // arguments in global space!
-    glm::dvec3 newP = this->transform.globalToLocalCoords(incoming.at(hit.getT()));
-    newP = this->target->transform.localToGlobalCoords(newP);
-    glm::dvec3 newD = this->transform.globalToLocalCoords(incoming.getDirection());
-    newD[2] = -newD[2];
-    newD = this->target->transform.localToGlobalCoords(newD);
-    return ray(newP, newD, incoming.getAtten(), incoming.type());
+    glm::dvec3 localP = this->transform.globalToLocalCoords(incoming.at(hit.getT()));
+    glm::dvec3 newGlobalP = this->target->transform.localToGlobalCoords(localP);
+    
+    glm::dvec3 origin = this->transform.globalToLocalCoords(incoming.getPosition());
+    glm::dvec3 localD = this->transform.globalToLocalCoords(incoming.getPosition() + incoming.getDirection()) - origin;
+    localD[2] = -localD[2]; // flip direction for outgoing ray
+    glm::dvec3 bOrigin = this->target->transform.localToGlobalCoords((glm::dvec3(0.0, 0.0, 0.0)));
+    glm::dvec3 newGlobalD = this->target->transform.localToGlobalCoords(localD) - bOrigin;
+    newGlobalD = glm::normalize(newGlobalD);
+    
+    return ray(newGlobalP, newGlobalD, incoming.getAtten(), incoming.type());
 }

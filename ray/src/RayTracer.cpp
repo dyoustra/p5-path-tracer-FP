@@ -55,7 +55,7 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   double dummy;
   double threshValue = traceUI->getThreshold();
   glm::dvec3 threshold = glm::dvec3(threshValue, threshValue, threshValue);
-  glm::dvec3 ret = traceRay(r, threshold, traceUI->getDepth(), dummy);
+  glm::dvec3 ret = traceRay(r, threshold, traceUI->getDepth(), traceUI->getPortalDepth(), dummy);
   
   // Clamps the returned color vec3 to the range [0, 1]
   ret = glm::clamp(ret, 0.0, 1.0);
@@ -85,7 +85,7 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
 #define VERBOSE 0
 
 
-glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, double &t) {
+glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, int portalDepth, double &t) {
   if (depth < 0) {
     return glm::dvec3(0.0, 0.0, 0.0);
   }
@@ -108,20 +108,17 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
   isect rayIsect;
   glm::dvec3 colorC(0.0, 0.0, 0.0);  
   if (scene->intersect(r, rayIsect)) {
-    // phong shading (see equations.pdf)
     const Material &m = rayIsect.getMaterial();
-    colorC = m.shade(scene.get(), r, rayIsect);
-    r.setAtten(colorC);
-    
-    // portal intersection
-    if (depth < traceUI->getPortalDepth()) {
-      const Portal* portal = dynamic_cast<const Portal*>(rayIsect.getObject());
-      if (portal && portal->getTarget()) {
-        // recursively trace the ray through the portal
-        // first compute transfer ray
-        ray transferRay = portal->transferRay(r, rayIsect)
-        
-      }
+    // portal intersection — skip shading, just pass through
+    const Portal* portal = (portalDepth > 0) ? dynamic_cast<const Portal*>(rayIsect.getObject()) : nullptr;
+    if (portal && portal->getTarget()) {
+      ray transferRay = portal->transferRay(r, rayIsect);
+      double dummy;
+      colorC = traceRay(transferRay, thresh, depth, portalDepth - 1, dummy);
+    } else {
+      // phong shading (see equations.pdf)
+      colorC = m.shade(scene.get(), r, rayIsect);
+      r.setAtten(colorC);
     }
 
     // refraction
@@ -130,7 +127,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
       ray refraction = r.refract(rayIsect); // returns ray::REFLECTION when TIR occurs
       hasTIR = (refraction.type() == ray::REFLECTION); 
       double dummy;
-      glm::dvec3 I_transmit = traceRay(refraction, thresh, depth - 1, dummy);
+      glm::dvec3 I_transmit = traceRay(refraction, thresh, depth - 1, portalDepth, dummy);
       colorC += I_transmit;
     }
     r.setAtten(colorC); 
@@ -139,7 +136,7 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, doub
     if (m.Refl() && !hasTIR) {
       double dummy;
       ray reflection = r.reflect(rayIsect);
-      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, dummy);
+      glm::dvec3 I_reflect = traceRay(reflection, thresh, depth - 1, portalDepth, dummy);
       colorC += m.kr(rayIsect) * I_reflect;
     }
 
