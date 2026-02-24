@@ -56,3 +56,7 @@ We created a creative scene based on La La Land! We used a combination of featur
 As a duo, we recently saw La La Land and wanted to incorporate some of the magic into our Ray Tracer. We used a CubeMap for the starry sky, and we created a nice soft lamp modeled as a translucent emissive object. We used portals to create the illusion of an large, open space where the characters would "dance among the stars," see their reflections, and ponder on the future.  
 
 We learned how to use the .ray file format to create the scene as well. This scene also nicely shows off features from Milestone 1 that we are proud of, such as our implementation of refraction and reflections, and our implementation of textures (the floor is textured).
+
+## Custom Scenes
+
+Refer to scenes/cinema and scenes/trans_emissive for custom scenes we created to test our features.
