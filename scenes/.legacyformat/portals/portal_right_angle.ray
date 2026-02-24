@@ -8,7 +8,7 @@ SBT-raytracer 1.0
 
 camera
 {
-	position = (0, 0, 8);
+	position = (0, 0, 24);
 	viewdir = (0, 0, -1);
 	updir = (0, 1, 0);
 }
