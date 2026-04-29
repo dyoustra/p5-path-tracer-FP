@@ -72,7 +72,7 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
   double y = double(j) / double(buffer_height);
 
   col = trace(x, y);
-  film.setPixel(i, j, col);
+  film.addSample(i, j, col);
   return col;
 }
 
@@ -300,6 +300,7 @@ void RayTracer::traceImage(int w, int h) {
       tracePixel(i, j);
     }
   }
+  film.developAll();
   
   // TODO: YOUR CODE HERE
   // FIXME: Start one or more threads for ray tracing
