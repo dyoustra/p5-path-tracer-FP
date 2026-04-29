@@ -5,6 +5,7 @@
 
 // The main ray tracer.
 
+#include "film.h"
 #include "scene/cubeMap.h"
 #include "scene/ray.h"
 #include <glm/vec3.hpp>
@@ -33,8 +34,6 @@ public:
   glm::dvec3 traceRay(ray &r, const glm::dvec3 &thresh, int depth,
                       int portalDepth, double &length);
 
-  glm::dvec3 getPixel(int i, int j);
-  void setPixel(int i, int j, glm::dvec3 color);
   void getBuffer(unsigned char *&buf, int &w, int &h);
   double aspectRatio();
 
@@ -59,7 +58,8 @@ private:
   glm::dvec3 trace(double x, double y);
 
   std::unique_ptr<Scene> scene;
-  std::vector<unsigned char> buffer;
+  Film film;
+
   double thresh;
   int buffer_width, buffer_height;
   bool m_bBufferReady;

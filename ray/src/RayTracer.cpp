@@ -57,8 +57,6 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   glm::dvec3 threshold = glm::dvec3(threshValue, threshValue, threshValue);
   glm::dvec3 ret = traceRay(r, threshold, traceUI->getDepth(), traceUI->getPortalDepth(), dummy);
   
-  // Clamps the returned color vec3 to the range [0, 1]
-  ret = glm::clamp(ret, 0.0, 1.0);
   return ret;
 }
 
@@ -73,12 +71,8 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
   double x = double(i) / double(buffer_width);
   double y = double(j) / double(buffer_height);
 
-  unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
   col = trace(x, y);
-
-  pixel[0] = (int)(255.0 * col[0]);
-  pixel[1] = (int)(255.0 * col[1]);
-  pixel[2] = (int)(255.0 * col[2]);
+  film.setPixel(i, j, col);
   return col;
 }
 
@@ -183,14 +177,14 @@ glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, int 
 }
 
 RayTracer::RayTracer()
-    : scene(nullptr), buffer(0), thresh(0), buffer_width(0), buffer_height(0),
+    : scene(nullptr), thresh(0), buffer_width(0), buffer_height(0),
       m_bBufferReady(false) {
 }
 
 RayTracer::~RayTracer() {}
 
 void RayTracer::getBuffer(unsigned char *&buf, int &w, int &h) {
-  buf = buffer.data();
+  buf = film.data();
   w = buffer_width;
   h = buffer_height;
 }
@@ -269,14 +263,10 @@ bool RayTracer::loadScene(const char *fn) {
 
 // Initializes local RT.h variables. If we add more, we can set them up here.
 void RayTracer::traceSetup(int w, int h) {
-  size_t newBufferSize = w * h * 3;
-  if (newBufferSize != buffer.size()) {
-    bufferSize = newBufferSize;
-    buffer.resize(bufferSize);
-  }
   buffer_width = w;
   buffer_height = h;
-  std::fill(buffer.begin(), buffer.end(), 0);
+  bufferSize = w * h * 3;
+  film.setSize(w, h);
   m_bBufferReady = true;
 
   /*
@@ -290,7 +280,6 @@ void RayTracer::traceSetup(int w, int h) {
   aaThresh = traceUI->getAaThreshold();
   // additonal implementations here
   
-  // Create bvh tree here
   if (traceUI->bvhSwitch()) {
     scene->buildBVH();
   }
@@ -298,13 +287,10 @@ void RayTracer::traceSetup(int w, int h) {
 
 /*
  * RayTracer::traceImage
- *
  *	Trace the image and store the pixel data in RayTracer::buffer.
- *
  *	Arguments:
  *		w:	width of the image buffer
  *		h:	height of the image buffer
- *
  */
 void RayTracer::traceImage(int w, int h) {
   // Always call traceSetup before rendering anything.
@@ -328,7 +314,9 @@ void RayTracer::traceImage(int w, int h) {
   //       while rendering.
 }
 
-// Anti-aliasing, called after traceImage is done.
+
+// MARK: Anti-Aliasing
+// called after traceImage is done.
 int RayTracer::aaImage() {
   if (!traceUI->aaSwitch()) {
     return 0;
@@ -342,22 +330,22 @@ int RayTracer::aaImage() {
     for (int j = 0; j < buffer_height; j++) {
         // The "adaptive" part of adaptive super sampling means do expensive super sampling only if the difference
         // in color between neighboring pixels is greater than TraceUI.getAaThreshold().
-      glm::dvec3 color = getPixel(i, j);
+      glm::dvec3 color = film.getPixel(i, j);
       bool triggeredAA = false;
       if (i > 0) {
-        glm::dvec3 colorLeft = getPixel(i - 1, j);
+        glm::dvec3 colorLeft = film.getPixel(i - 1, j);
         if (glm::length(color - colorLeft) > aaThresh) triggeredAA = true;
       }
       if (j > 0) {
-        glm::dvec3 colorAbove = getPixel(i, j - 1);
+        glm::dvec3 colorAbove = film.getPixel(i, j - 1);
         if (glm::length(color - colorAbove) > aaThresh) triggeredAA = true;
       }
       if (i < buffer_width - 1) {
-        glm::dvec3 colorRight = getPixel(i + 1, j);
+        glm::dvec3 colorRight = film.getPixel(i + 1, j);
         if (glm::length(color - colorRight) > aaThresh) triggeredAA = true;
       }
       if (j < buffer_height - 1) {
-        glm::dvec3 colorBelow = getPixel(i, j + 1);
+        glm::dvec3 colorBelow = film.getPixel(i, j + 1);
         if (glm::length(color - colorBelow) > aaThresh) triggeredAA = true;
       }
       
@@ -384,7 +372,7 @@ int RayTracer::aaImage() {
           }
         }
          glm::dvec3 averagedColor = aggregatedColor / (double)(samples * samples);
-         setPixel(i, j, averagedColor);
+         film.setPixel(i, j, averagedColor);
          aaCount++;
       }
     }
@@ -414,16 +402,3 @@ void RayTracer::waitRender() {
   // TIPS: Join all worker threads here.
 }
 
-glm::dvec3 RayTracer::getPixel(int i, int j) {
-  unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
-  return glm::dvec3((double)pixel[0] / 255.0, (double)pixel[1] / 255.0,
-                    (double)pixel[2] / 255.0);
-}
-
-void RayTracer::setPixel(int i, int j, glm::dvec3 color) {
-  unsigned char *pixel = buffer.data() + (i + j * buffer_width) * 3;
-
-  pixel[0] = (int)(255.0 * color[0]);
-  pixel[1] = (int)(255.0 * color[1]);
-  pixel[2] = (int)(255.0 * color[2]);
-}
