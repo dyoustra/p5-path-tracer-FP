@@ -36,7 +36,6 @@
                 "-r", "${input:recursionDepth}",
                 "-w", "${input:imageWidth}",
                 "-j", "scene-params/${input:jsonConfig}.json",
-                // "-c", "${input:cubemapFile}",
                 "scenes/.legacyformat/${input:sceneFileParams}.ray",
                 "${input:outputFileParams}"
             ],
