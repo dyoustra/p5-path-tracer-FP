@@ -8,6 +8,8 @@
 #include <FL/gl.h>
 #include <FL/glu.h>
 
+#include "../constants.h"
+
 // We include these files from modeler so that we can
 // display the rendered image in OpenGL -- for debugging
 // purposes.
@@ -16,10 +18,6 @@
 
 #pragma warning(push)
 #pragma warning(disable : 4244)
-
-#ifndef M_PI
-#define M_PI 3.141592653589793238462643383279502f
-#endif
 
 const float kMouseRotationSensitivity = 1.0f / 90.0f;
 const float kMouseTranslationXSensitivity = 0.03f;
@@ -50,8 +48,10 @@ void ModelerCamera::calculateViewingTransformParameters() {
   mPosition =
       originXform * (azimXform * (elevXform * (dollyXform * mPosition)));
 
-  if (fmod((float)mElevation, 2.0f * M_PI) < 3 * M_PI / 2 &&
-      fmod((float)mElevation, 2.0f * M_PI) > M_PI / 2)
+  if (fmod((float)mElevation, 2.0f * RayConstants::PI_F) <
+          3 * RayConstants::PI_F / 2 &&
+      fmod((float)mElevation, 2.0f * RayConstants::PI_F) >
+          RayConstants::PI_F / 2)
     mUpVector = glm::vec3(0, -1, 0);
   else
     mUpVector = glm::vec3(0, 1, 0);
@@ -65,7 +65,7 @@ void ModelerCamera::reset() {
   mElevation = mAzimuth = mTwist = 0.0f;
   mDolly = -20.0f;
   mElevation = 0.2f;
-  mAzimuth = (float)M_PI;
+  mAzimuth = RayConstants::PI_F;
 
   mLookAt = glm::vec3(0, 0, 0);
   mCurrentMouseAction = kActionNone;

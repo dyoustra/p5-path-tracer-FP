@@ -7,6 +7,7 @@
 #include "../scene/light.h"
 #include "../scene/ray.h"
 #include "../scene/scene.h"
+#include "../constants.h"
 
 #include "../SceneObjects/Box.h"
 #include "../SceneObjects/Cone.h"
@@ -16,9 +17,6 @@
 #include "../SceneObjects/trimesh.h"
 
 using namespace std;
-
-const double pi =
-    3.1415926535897932384626433832795028841971693993751058209749445923078164062862;
 
 void Scene::glDraw(int quality, bool actualMaterials,
                    bool actualTextures) const {
@@ -454,7 +452,8 @@ void PointLight::glDrawLight() const {
       {
         const int circlePoints = 24;
         for (i = 0; i <= circlePoints; i++) {
-          const double angle = (double(i) / double(circlePoints)) * (2.0 * pi);
+          const double angle =
+              (double(i) / double(circlePoints)) * (2.0 * RayConstants::PI);
           glVertex3d(cos(angle), sin(angle), 0.0);
         }
       }
@@ -464,7 +463,8 @@ void PointLight::glDrawLight() const {
       {
         const int numLines = 8;
         for (i = 0; i < numLines; i++) {
-          const double angle = (double(i) / double(numLines)) * (2.0 * pi);
+          const double angle =
+              (double(i) / double(numLines)) * (2.0 * RayConstants::PI);
           glVertex3d(1.3 * cos(angle), 1.3 * sin(angle), 0.0);
           glVertex3d(2.0 * cos(angle), 2.0 * sin(angle), 0.0);
         }
