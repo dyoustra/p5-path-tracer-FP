@@ -9,8 +9,6 @@
 #include "scene/cubeMap.h"
 #include "scene/ray.h"
 #include <glm/vec3.hpp>
-#include <mutex>
-#include <queue>
 #include <thread>
 #include <time.h>
 
@@ -56,6 +54,7 @@ public:
 
 private:
   glm::dvec3 trace(double x, double y);
+  void workerLoop();
 
   std::unique_ptr<Scene> scene;
   Film film;
@@ -65,11 +64,15 @@ private:
   bool m_bBufferReady;
 
   int bufferSize;
-  unsigned int threads;
-  int block_size;
   double aaThresh;
   int samples;
 
+  unsigned int threads;
+  int block_size;
+  int total_blocks;
+  std::vector<std::thread> threadPool;
+  std::atomic<int> next_block;
+  std::atomic<int> finished_threads;
 };
 
 #endif // __RAYTRACER_H__

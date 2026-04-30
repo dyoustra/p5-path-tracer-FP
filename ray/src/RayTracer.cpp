@@ -283,6 +283,14 @@ void RayTracer::traceSetup(int w, int h) {
   if (traceUI->bvhSwitch()) {
     scene->buildBVH();
   }
+  
+  next_block = 0;
+  finished_threads = 0;
+  stopTrace = false;
+  total_blocks = ceil(w / block_size) * ceil(h / block_size);
+  
+  threadPool.clear();
+  threadPool.reserve(threads);
 }
 
 /*
@@ -295,24 +303,9 @@ void RayTracer::traceSetup(int w, int h) {
 void RayTracer::traceImage(int w, int h) {
   // Always call traceSetup before rendering anything.
   traceSetup(w, h);
-  for (int i = 0; i < w; i++) {
-    for (int j = 0; j < h; j++) {
-      tracePixel(i, j);
-    }
+  for (int i = 0; i < threads; i++) {
+    threadPool.push_back(std::thread(&RayTracer::workerLoop, this));
   }
-  film.developAll();
-  
-  // TODO: YOUR CODE HERE
-  // FIXME: Start one or more threads for ray tracing
-  // create a number of worker threads up to the local thread limit, then start them.
-  // they should each be assigned a block of pixels to trace, divided equaly using the window size
-  // (can get from buffer_width and buffer_height).
-  // each thread should call tracePixel for each pixel in its block.
-  // When done, mark thread as done (some func or variable for synchronization).
-  // TIPS: Ideally, the traceImage should be executed asynchronously,
-  //       i.e. returns IMMEDIATELY after working threads are launched.
-  //       An asynchronous traceImage lets the GUI update your results
-  //       while rendering.
 }
 
 
@@ -385,21 +378,32 @@ int RayTracer::aaImage() {
 
 // Checks if the rendering process is done.
 bool RayTracer::checkRender() {
-  // TODO: YOUR CODE HERE
-  // FIXME: Return true if tracing is done.
-  //        This is a helper routine for GUI.
-  // TIPS: Introduce an array to track the status of each worker thread.
-  //       This array is maintained by the worker threads.
-  return true;
+  return finished_threads.load() == threads;
 }
 
 // Waits for the rendering process to finish.
 void RayTracer::waitRender() {
-  // TODO: YOUR CODE HERE
-  // FIXME: Wait until the rendering process is done.
-  //        This function is essential if you are using an asynchronous
-  //        traceImage implementation.
-  //
-  // TIPS: Join all worker threads here.
+  for (auto &thread : threadPool) {
+    thread.join();
+  }
+  film.developAll();
+}
+
+void RayTracer::workerLoop() {
+  while (!stopTrace) {
+    int block_index = next_block.fetch_add(1);
+    if (block_index >= total_blocks) break;
+    // start of block
+    int start_x = (block_index % (buffer_width / block_size)) * block_size;
+    int start_y = (block_index / (buffer_width / block_size)) * block_size;
+    int end_x = min(start_x + block_size, buffer_width);
+    int end_y = min(start_y + block_size, buffer_height);
+    for (int i = start_x; i < end_x; i++) {
+      for (int j = start_y; j < end_y; j++) {
+        tracePixel(i, j);
+      }
+    }
+  }
+  finished_threads.fetch_add(1);
 }
 
