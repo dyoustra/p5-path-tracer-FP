@@ -3,6 +3,7 @@ build
 ray/third-party
 .idea
 **/CLAUDE.md
+.claude
 .png
 .jpg
 ray/.cache
