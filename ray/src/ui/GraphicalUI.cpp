@@ -285,6 +285,7 @@ void GraphicalUI::cb_render(Fl_Widget *o, void *) {
         Fl::flush();
       }
     }
+    pUI->raytracer->waitRender();
     traceTime = clock() - startTime;
     (void)traceTime;
     t_now = std::chrono::high_resolution_clock::now();
@@ -434,7 +435,7 @@ Fl_Menu_Item GraphicalUI::menuitems[] = {
 
 void GraphicalUI::stopTracing() {
   stopTrace = true;
-  pUI->raytracer->stopTrace = true;
+  pUI->raytracer->stopTracing();
 
   // Wait for the trace to finish (simple synchronization)
   while (!pUI->raytracer->checkRender())

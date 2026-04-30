@@ -11,6 +11,8 @@
 #include <glm/vec3.hpp>
 #include <thread>
 #include <time.h>
+#include <atomic>
+#include <vector>
 
 class Scene;
 class Pixel {
@@ -39,6 +41,7 @@ public:
   int aaImage();
   bool checkRender();
   void waitRender();
+  void stopTracing();
 
   void traceSetup(int w, int h);
 
@@ -49,8 +52,6 @@ public:
   bool isReady() const { return m_bBufferReady; }
 
   const Scene &getScene() { return *scene; }
-
-  bool stopTrace;
 
 private:
   glm::dvec3 trace(double x, double y);
@@ -69,10 +70,13 @@ private:
 
   unsigned int threads;
   int block_size;
+  int tiles_x;
+  int tiles_y;
   int total_blocks;
   std::vector<std::thread> threadPool;
   std::atomic<int> next_block;
   std::atomic<int> finished_threads;
+  std::atomic<bool> stopTrace;
 };
 
 #endif // __RAYTRACER_H__

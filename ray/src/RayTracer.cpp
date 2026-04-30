@@ -21,6 +21,9 @@
 #include <glm/gtx/io.hpp>
 #include <string.h> // for memset
 #include <random>
+#include <thread>
+#include <atomic>
+#include <vector>
 
 #include <fstream>
 #include <iostream>
@@ -286,9 +289,14 @@ void RayTracer::traceSetup(int w, int h) {
   
   next_block = 0;
   finished_threads = 0;
-  stopTrace = false;
-  total_blocks = ceil(w / block_size) * ceil(h / block_size);
+  stopTrace.store(false);
+  tiles_x = (w + block_size - 1) / block_size;
+  tiles_y = (h + block_size - 1) / block_size;
+  total_blocks = tiles_x * tiles_y;
   
+  for (auto &t : threadPool) {
+    if (t.joinable()) t.join();
+  }
   threadPool.clear();
   threadPool.reserve(threads);
 }
@@ -390,12 +398,12 @@ void RayTracer::waitRender() {
 }
 
 void RayTracer::workerLoop() {
-  while (!stopTrace) {
+  while (!stopTrace.load()) {
     int block_index = next_block.fetch_add(1);
     if (block_index >= total_blocks) break;
     // start of block
-    int start_x = (block_index % (buffer_width / block_size)) * block_size;
-    int start_y = (block_index / (buffer_width / block_size)) * block_size;
+    int start_x = (block_index % tiles_x) * block_size;
+    int start_y = (block_index / tiles_x) * block_size;
     int end_x = min(start_x + block_size, buffer_width);
     int end_y = min(start_y + block_size, buffer_height);
     for (int i = start_x; i < end_x; i++) {
@@ -407,3 +415,6 @@ void RayTracer::workerLoop() {
   finished_threads.fetch_add(1);
 }
 
+void RayTracer::stopTracing() {
+  stopTrace.store(true);
+}
