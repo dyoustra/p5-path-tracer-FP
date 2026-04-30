@@ -19,6 +19,7 @@ namespace {
     }
 }
 
+// how the math here works: https://claude.ai/share/2b1f998d-5b09-49b7-9190-4cf89f0e3d96
 namespace Sampling {
     // returns world space direction
     glm::dvec3 sampleUniformHemisphere(const glm::dvec3& n, double& pdf) {
