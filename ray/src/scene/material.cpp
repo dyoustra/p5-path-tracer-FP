@@ -9,6 +9,8 @@ extern TraceUI *traceUI;
 
 #include "../fileio/images.h"
 #include <glm/gtx/io.hpp>
+#include "bsdf.h"
+#include <memory>
 
 using namespace std;
 extern bool debugMode;
@@ -45,6 +47,16 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
     radiance += pLight->getColor() * (diffuse + specular) * pLight->distanceAttenuation(P) * pLight->shadowAttenuation(r, P, i);
   }
   return radiance;
+}
+
+std::unique_ptr<BxDF> Material::createBxDF(isect& i) const {
+  if (this->Refl() && this->Trans()) {
+    return std::make_unique<DielectricBSDF>(this->kr(i), this->kt(i), this->index(i));
+  } else if (this->Refl()) {
+    return std::make_unique<SpecularBRDF>(this->kr(i));
+  } else {
+    return std::make_unique<LambertianBRDF>(this->kd(i));
+  }
 }
 
 TextureMap::TextureMap(string filename) {

@@ -13,6 +13,9 @@
 #include <stdint.h>
 #include <string>
 #include <vector>
+#include <memory>
+
+#include "bsdf.h"
 
 class Scene;
 class ray;
@@ -159,6 +162,7 @@ public:
   }
 
   virtual glm::dvec3 shade(Scene *scene, const ray &r, const isect &i) const;
+  std::unique_ptr<BxDF> createBxDF(isect& i) const;
 
   Material &operator+=(const Material &m) {
     _ke += m._ke;
