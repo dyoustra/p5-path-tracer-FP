@@ -66,6 +66,7 @@ set(TEST_SOURCES
     bsdf/test_lambertian.cpp
     bsdf/test_specular.cpp
     bsdf/test_dielectric.cpp
+    bsdf/test_conductor.cpp
     # integration/test_integration.cpp  # disabled: references removed RayTracer::getPixel API
 )
 
