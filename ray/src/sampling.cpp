@@ -8,15 +8,6 @@
 namespace {
     thread_local std::mt19937 rng = std::mt19937(std::random_device()());
     thread_local std::uniform_real_distribution<double> dist = std::uniform_real_distribution<double>(0, 1);
-    
-    // Taken from https://jcgt.org/published/0006/01/01/ (Building an Orthonormal Basis, Revisited)
-    void orthonormalBasis(const glm::dvec3& n, glm::dvec3& b1, glm::dvec3& b2) {
-        double sign = copysign(1.0, n.z);
-        const double a = -1.0 / (sign + n.z);
-        const double b = n.x * n.y * a;
-        b1 = glm::dvec3(1.0 + sign * n.x * n.x * a, sign * b, -sign * n.x);
-        b2 = glm::dvec3(b, sign + n.y * n.y * a, -n.y);
-    }
 }
 
 // how the math here works: https://claude.ai/share/2b1f998d-5b09-49b7-9190-4cf89f0e3d96
@@ -55,5 +46,14 @@ namespace Sampling {
         glm::dvec3 local_dir(r * cos(phi), r * sin(phi), sqrt(1 - u.x));
         pdf = local_dir.z / RayConstants::PI;
         return local_dir;
+    }
+
+    // Taken from https://jcgt.org/published/0006/01/01/ (Building an Orthonormal Basis, Revisited)
+    void orthonormalBasis(const glm::dvec3& n, glm::dvec3& b1, glm::dvec3& b2) {
+        double sign = copysign(1.0, n.z);
+        const double a = -1.0 / (sign + n.z);
+        const double b = n.x * n.y * a;
+        b1 = glm::dvec3(1.0 + sign * n.x * n.x * a, sign * b, -sign * n.x);
+        b2 = glm::dvec3(b, sign + n.y * n.y * a, -n.y);
     }
 }

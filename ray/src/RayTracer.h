@@ -57,6 +57,9 @@ private:
   glm::dvec3 trace(double x, double y);
   void workerLoop();
 
+  glm::dvec3 pathTrace(ray r, int maxDepth);
+  glm::dvec3 sampleDirect(const ray& r, const isect& i) const;
+
   std::unique_ptr<Scene> scene;
   Film film;
 

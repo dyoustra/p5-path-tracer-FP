@@ -25,13 +25,16 @@ CommandLineUI::CommandLineUI(int argc, char **argv) : TraceUI() {
   progName = argv[0];
   const char *jsonfile = nullptr;
   string cubemap_file;
-  while ((i = getopt(argc, argv, "tr:w:hj:c:")) != EOF) {
+  while ((i = getopt(argc, argv, "tr:w:hj:c:s:")) != EOF) {
     switch (i) {
     case 'r':
       m_nDepth = atoi(optarg);
       break;
     case 'w':
       m_nSize = atoi(optarg);
+      break;
+    case 's': 
+      m_nsamplesPerPixel = atoi(optarg);
       break;
     case 'j':
       jsonfile = optarg;

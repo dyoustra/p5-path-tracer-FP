@@ -16,7 +16,8 @@ using std::string;
 class RayTracer;
 class CubeMap;
 
-class TraceUI {
+class TraceUI
+{
 public:
   TraceUI();
   virtual ~TraceUI();
@@ -52,33 +53,44 @@ public:
   void setCubeMap(CubeMap *cm);
   bool internalReflection() const { return m_internalReflection; }
   bool backfaceSpecular() const { return m_backfaceSpecular; }
+  bool pathTrace() const { return m_pathTrace; }
+  void setPathTrace(bool b) { m_pathTrace = b; }
+  int getSamplesPerPixel() const { return m_nsamplesPerPixel; }
+  void setSamplesPerPixel(int n) { m_nsamplesPerPixel = std::max(1, n); }
+  int getRrStartDepth() const { return m_nrrStartDepth; }
 
   // ray counter
-  static void addRays(int number, int ctr) {
+  static void addRays(int number, int ctr)
+  {
     if (ctr >= 0)
       rayCount[ctr] += number;
   }
-  static void addRay(int ctr) {
+  static void addRay(int ctr)
+  {
     if (ctr >= 0)
       rayCount[ctr]++;
   }
   static int getCount(int ctr) { return ctr < 0 ? -1 : rayCount[ctr]; }
-  static int getCount() {
+  static int getCount()
+  {
     int total = 0;
     for (int i = 0; i < m_threads; i++)
       total += rayCount[i];
     return total;
   }
-  static int resetCount(int ctr) {
+  static int resetCount(int ctr)
+  {
     if (ctr < 0)
       return -1;
     int temp = rayCount[ctr];
     rayCount[ctr] = 0;
     return temp;
   }
-  static int resetCount() {
+  static int resetCount()
+  {
     int total = 0;
-    for (int i = 0; i < m_threads; i++) {
+    for (int i = 0; i < m_threads; i++)
+    {
       total += rayCount[i];
       rayCount[i] = 0;
     }
@@ -98,7 +110,7 @@ protected:
   int m_nDepth = 0;         // Max depth of recursion
   int m_nPortalDepth = 1;   // Max depth of portal recursion
   int m_nThreshold = 0;     // Threshold for interpolation within block
-  int m_nBlockSize = 32;     // Blocksize (square, even, power of 2 preferred)
+  int m_nBlockSize = 32;    // Blocksize (square, even, power of 2 preferred)
   int m_nSuperSamples = 3;  // Supersampling rate (1-d) for antialiasing
   int m_nAaThreshold = 100; // Pixel neighborhood difference for supersampling
   int m_nTreeDepth = 15;    // maximum bvh depth
@@ -111,15 +123,20 @@ protected:
   // for individual rays.  Disabled by default for efficiency
   // reasons.
   bool m_displayDebuggingInfo = false;
-  bool m_antiAlias = false;    // Is antialiasing on?
-  bool m_bvh = true;        // use bvh-tree?
-  bool m_shadows = true;       // compute shadows?
-  bool m_smoothshade = true;   // turn on/off smoothshading?
-  bool m_backface = true;      // cull backfaces?
-  bool m_usingCubeMap = false; // render with cubemap
+  bool m_antiAlias = false;         // Is antialiasing on?
+  bool m_bvh = true;                // use bvh-tree?
+  bool m_shadows = true;            // compute shadows?
+  bool m_smoothshade = true;        // turn on/off smoothshading?
+  bool m_backface = true;           // cull backfaces?
+  bool m_usingCubeMap = false;      // render with cubemap
   bool m_internalReflection = true; // Enable reflection inside a translucent object.
-  bool m_backfaceSpecular = false; // Enable specular component even seeing
-                                   // through the back of a translucent object.
+  bool m_backfaceSpecular = false;  // Enable specular component even seeing
+                                    // through the back of a translucent object.
+
+  // PATH TRACING
+  bool m_pathTrace = true;     // flip to true to test
+  int m_nsamplesPerPixel = 16; // number of samples per pixel for path tracing
+  int m_nrrStartDepth = 1;     // RR fires when bounces > this
 
   std::unique_ptr<CubeMap> cubemap;
 
