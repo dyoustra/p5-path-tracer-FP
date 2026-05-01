@@ -51,12 +51,19 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
 
 std::unique_ptr<BxDF> Material::createBxDF(isect& i) const {
   if (this->Refl() && this->Trans()) {
+    if (this->Rough()) {
+      return std::make_unique<RoughDielectricBSDF>(
+          this->kr(i), this->kt(i), this->index(i), this->roughness(i));
+    }
     return std::make_unique<DielectricBSDF>(this->kr(i), this->kt(i), this->index(i));
   } else if (this->Refl()) {
+    if (this->Rough()) {
+      // Conductor uses kr as the F0 tint (per-channel reflectance at normal incidence).
+      return std::make_unique<ConductorBRDF>(this->kr(i), this->roughness(i));
+    }
     return std::make_unique<SpecularBRDF>(this->kr(i));
-  } else {
-    return std::make_unique<LambertianBRDF>(this->kd(i));
   }
+  return std::make_unique<LambertianBRDF>(this->kd(i));
 }
 
 TextureMap::TextureMap(string filename) {

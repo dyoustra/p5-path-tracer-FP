@@ -106,6 +106,7 @@ Material parseMaterial(const json &j, ParseData &pd) {
   IGNORE_MISSING(m.setEmissive(parseMaterialParameter(j.at("emissive"), pd)));
   IGNORE_MISSING(m.setShininess(j.at("shininess").get<double>()));
   IGNORE_MISSING(m.setIndex(j.at("index").get<double>()));
+  IGNORE_MISSING(m.setRoughness(j.at("roughness").get<double>()));
   return m;
 }
 

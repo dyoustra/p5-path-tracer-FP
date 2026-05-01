@@ -149,7 +149,7 @@ public:
         _ks(glm::dvec3(0.0, 0.0, 0.0)), _kd(glm::dvec3(0.0, 0.0, 0.0)),
         _kr(glm::dvec3(0.0, 0.0, 0.0)), _kt(glm::dvec3(0.0, 0.0, 0.0)),
         _refl(0), _trans(0), _recur(0), _spec(0), _both(0), _shininess(0.0),
-        _index(1.0) {}
+        _index(1.0), _roughness(0.0) {}
 
   virtual ~Material();
 
@@ -195,6 +195,11 @@ public:
   }
 
   double index(const isect &i) const { return _index.intensityValue(i); }
+  // GGX microfacet roughness in [0, 1]. 0 = perfectly smooth (delta lobe);
+  // larger values widen the specular/transmission lobe. Defaults to 0 so
+  // existing scenes render as before.
+  double roughness(const isect &i) const { return _roughness.intensityValue(i); }
+  bool Rough() const { return _rough; }
 
   // setting functions accepting primitives (glm::dvec3 and double)
   void setEmissive(const glm::dvec3 &ke) { _ke.setValue(ke); }
@@ -214,6 +219,10 @@ public:
   }
   void setShininess(double shininess) { _shininess.setValue(shininess); }
   void setIndex(double index) { _index.setValue(index); }
+  void setRoughness(double roughness) {
+    _roughness.setValue(roughness);
+    setBools();
+  }
 
   // setting functions taking MaterialParameters
   void setEmissive(const MaterialParameter &ke) { _ke = ke; }
@@ -232,6 +241,10 @@ public:
     _shininess = shininess;
   }
   void setIndex(const MaterialParameter &index) { _index = index; }
+  void setRoughness(const MaterialParameter &roughness) {
+    _roughness = roughness;
+    setBools();
+  }
 
   // get booleans for reflection and refraction
   bool Refl() const { return _refl; }
@@ -254,10 +267,12 @@ private:
   bool _recur; // the material is reflective or transmissive
   bool _spec;  // any kind of specular? (specular or reflection)
   bool _both;  // reflection and transmission (reflects and transmits light)
-  bool _emis;  // emissive 
+  bool _emis;  // emissive
+  bool _rough = false; // GGX roughness > epsilon — selects rough BxDF variant
 
   MaterialParameter _shininess;
   MaterialParameter _index; // index of refraction
+  MaterialParameter _roughness; // GGX alpha in [0, 1]; 0 = smooth (delta lobes)
 
   void setBools() {
     _refl = !_kr.isZero();
@@ -266,6 +281,7 @@ private:
     _recur = _refl || _trans;
     _spec = _refl || !_ks.isZero();
     _both = _refl && _trans;
+    _rough = !_roughness.isZero();
   }
 };
 
