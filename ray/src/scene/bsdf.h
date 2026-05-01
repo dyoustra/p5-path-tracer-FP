@@ -34,6 +34,7 @@ struct BSDFSample {
 // normal is (0,0,1), cos θ = wi.z
 class BxDF {
 public:
+    virtual ~BxDF() = default; // for unique_ptr deletion
     virtual glm::dvec3 f(const glm::dvec3& wo, const glm::dvec3& wi) const = 0;
     virtual BSDFSample sample_f(const glm::dvec3& wo, const glm::dvec2& u) const = 0;
     virtual double pdf(const glm::dvec3& wi, const glm::dvec3& wo) const = 0;
@@ -46,26 +47,26 @@ public:
     LambertianBRDF(const glm::dvec3& diffuseReflectance) : diffuseReflectance(diffuseReflectance) {}
     
     glm::dvec3 f(const glm::dvec3& wo, const glm::dvec3& wi) const override {
-        return diffuseReflectance * (1.0 / RayConstants::PI);
+        if (wi.z <= 0.0 || wo.z <= 0.0) return glm::dvec3(0.0);
+        return diffuseReflectance * RayConstants::INV_PI;
     }
 
     BSDFSample sample_f(const glm::dvec3& wo, const glm::dvec2& u) const override {
-        double pdf;
-        glm::dvec3 wi = Sampling::sampleCosineHemisphere(glm::dvec3(0,0,1), pdf);
-        return BSDFSample{wi, f(wo, wi), pdf, BxDFFlags::Diffuse};
+        double sampledPdf;
+        glm::dvec3 wi = Sampling::sampleCosineHemisphereLocal(u, sampledPdf);
+        return BSDFSample{wi, f(wo, wi), sampledPdf, BxDFFlags::DiffuseReflection};
     }
 
     double pdf(const glm::dvec3& wi, const glm::dvec3& wo) const override {
-        if (wi.z > 0) {
-            return wi.z / RayConstants::PI;
-        } else return 0; // wi is below the horizon
+        return (wi.z > 0) ? wi.z * RayConstants::INV_PI : 0;
+   
     }
     
     BxDFFlags flags() const override {
-        return BxDFFlags::Diffuse;
+        return BxDFFlags::DiffuseReflection;
     }
 private:
-    glm::dvec3 diffuseReflectance; // diffuse reflectance
+    glm::dvec3 diffuseReflectance;
 };
 
 class SpecularBRDF : public BxDF {
