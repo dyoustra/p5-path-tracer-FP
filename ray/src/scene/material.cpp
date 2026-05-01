@@ -9,7 +9,6 @@ extern TraceUI *traceUI;
 
 #include "../fileio/images.h"
 #include <glm/gtx/io.hpp>
-#include <iostream>
 
 using namespace std;
 extern bool debugMode;
