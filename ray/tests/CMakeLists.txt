@@ -64,6 +64,7 @@ set(TEST_SOURCES
     shading/test_point_light.cpp
     shading/test_directional_light.cpp
     bsdf/test_lambertian.cpp
+    bsdf/test_specular.cpp
     # integration/test_integration.cpp  # disabled: references removed RayTracer::getPixel API
 )
 
