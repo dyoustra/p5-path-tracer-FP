@@ -29,16 +29,12 @@
 
 #include <fstream>
 #include <iostream>
-#include <memory>        // possibly transitively here but idk
+#include <memory>
 
 using namespace std;
 extern TraceUI *traceUI;
 bool debugMode = false;
 
-// Thread-local RNG for path tracing (matches the AA loop pattern)
-thread_local std::mt19937 ptRng(std::random_device{}());
-thread_local std::uniform_real_distribution<double> ptDist(0.0, 1.0);
-inline double rnd() { return ptDist(ptRng); }
 inline double maxComp(const glm::dvec3& v) { return std::max({v.r, v.g, v.b}); }
 
 enum class AASamplingMethod {
@@ -62,16 +58,23 @@ glm::dvec3 RayTracer::trace(double x, double y) {
   // Creates a ray through the camera at the given pixel
   ray r(glm::dvec3(0, 0, 0), glm::dvec3(0, 0, 0), glm::dvec3(1, 1, 1), ray::VISIBILITY);
   scene->getCamera().rayThrough(x, y, r);
-  
-  if (traceUI->pathTrace()) {
-    return pathTrace(r, traceUI->getDepth());
-  }
 
-  // Whitted path if not path tracing
   double dummy;
   double threshValue = traceUI->getThreshold();
   glm::dvec3 threshold = glm::dvec3(threshValue, threshValue, threshValue);
   return traceRay(r, threshold, traceUI->getDepth(), traceUI->getPortalDepth(), dummy);
+}
+
+// Builds a camera ray for normalized pixel (x,y) and runs the iterative path
+// tracer. Lives here so tracePixel can call it directly when path tracing,
+// without going through trace() and rechecking the mode.
+glm::dvec3 RayTracer::pathTracePixel(double x, double y) {
+  if (TraceUI::m_debug) {
+    scene->clearIntersectCache();
+  }
+  ray r(glm::dvec3(0, 0, 0), glm::dvec3(0, 0, 0), glm::dvec3(1, 1, 1), ray::VISIBILITY);
+  scene->getCamera().rayThrough(x, y, r);
+  return pathTrace(r, traceUI->getDepth());
 }
 
 // Converts the pixel coordinates to normalized window coordinates (buffer) and traces the ray.
@@ -99,11 +102,11 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
   int n = 0;
   for (int sy = 0; sy < k && n < spp; sy++) {
     for (int sx = 0; sx < k && n < spp; sx++) {
-      double jx = (sx + rnd()) / double(k); // random offset within the subpixel
-      double jy = (sy + rnd()) / double(k); // random offset within the subpixel
+      double jx = (sx + Sampling::rand1()) / double(k); // random offset within the subpixel
+      double jy = (sy + Sampling::rand1()) / double(k);
       double x = (i + jx) / double(buffer_width);
       double y = (j + jy) / double(buffer_height);
-      glm::dvec3 c = trace(x, y);
+      glm::dvec3 c = pathTracePixel(x, y);
       film.addSample(i, j, c);
       acc += c;
     }
@@ -469,18 +472,28 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
     }
 
     const Material& m = i.getMaterial();
-    glm::dvec3 N        = i.getN();
-    glm::dvec3 P        = r.at(i);
-    glm::dvec3 wo_world = -r.getDirection();
 
     // emission: single-counted (no NEE on emissive geometry yet)
     if (m.Emis()) {
       L += beta * m.ke(i);
     }
 
+    // Build the BxDF and shading frame ONCE for this hit. Both NEE
+    // (sampleDirect) and the BSDF sample below consume them.
+    ShadingContext ctx;
+    ctx.N        = i.getN();
+    ctx.P        = r.at(i);
+    ctx.wo_world = -r.getDirection();
+    Sampling::orthonormalBasis(ctx.N, ctx.b1, ctx.b2);
+    ctx.wo_local = glm::dvec3(glm::dot(ctx.wo_world, ctx.b1),
+                              glm::dot(ctx.wo_world, ctx.b2),
+                              glm::dot(ctx.wo_world, ctx.N));
+    isect i_mut = i;                          // createBxDF takes isect&
+    ctx.bxdf = m.createBxDF(i_mut);
+
     // direct lighting via NEE on delta lights (skip after a specular bounce)
     if (!specularBounce) {
-      L += beta * sampleDirect(r, i);
+      L += beta * sampleDirect(i, ctx);
     }
 
     if (bounces >= maxDepth) break;
@@ -488,27 +501,16 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
     // Russian Roulette after warm-up
     if (bounces > traceUI->getRrStartDepth()) {
       double q = std::max(0.0, 1.0 - maxComp(beta));
-      if (rnd() < q) break;
+      if (Sampling::rand1() < q) break;
       beta /= (1.0 - q);
     }
 
-    // Build BxDF and convert wo to local shading frame
-    isect i_mut = i;                                  // createBxDF takes isect&
-    std::unique_ptr<BxDF> bxdf = m.createBxDF(i_mut);
-
-    glm::dvec3 b1, b2;
-    Sampling::orthonormalBasis(N, b1, b2);
-    glm::dvec3 wo_local(glm::dot(wo_world, b1),
-                        glm::dot(wo_world, b2),
-                        glm::dot(wo_world, N));
-    
     // Sample BxDF in local frame
-    glm::dvec2 u(rnd(), rnd());
-    BSDFSample bs = bxdf->sample_f(wo_local, u);
+    BSDFSample bs = ctx.bxdf->sample_f(ctx.wo_local, Sampling::rand2());
     if (bs.pdf <= 0.0 || maxComp(bs.brdfValue) == 0.0) break;
 
     // Transform sampled wi back to world frame
-    glm::dvec3 wi_world = b1 * bs.wi.x + b2 * bs.wi.y + N * bs.wi.z;
+    glm::dvec3 wi_world = ctx.b1 * bs.wi.x + ctx.b2 * bs.wi.y + ctx.N * bs.wi.z;
 
     // Throughput update: f * |cos| / pdf  (|cos| = |bs.wi.z| in local frame)
     beta *= bs.brdfValue * std::abs(bs.wi.z) / bs.pdf;
@@ -516,53 +518,50 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
     specularBounce = (bs.flags & BxDFFlags::Specular) != 0;
 
     // Spawn next ray
-    ray bounce(P, wi_world, beta, ray::VISIBILITY);
+    ray bounce(ctx.P, wi_world, beta, ray::VISIBILITY);
     bounce.epsilonOffset(wi_world);
     r = bounce;
 
     if (maxComp(beta) < 1e-12) break;
   }
-  return L;                    
+  return L;
 }
 
-glm::dvec3 RayTracer::sampleDirect(const ray& r, const isect& i) const {
+// Direct-lighting estimator: pick a light uniformly, sample a point on it,
+// evaluate the BSDF at the cached shading point, and weight by visibility.
+// Reuses the BxDF and tangent frame already built in pathTrace via `ctx` so
+// we don't pay heap-alloc + basis-build twice per intersection.
+glm::dvec3 RayTracer::sampleDirect(const isect& i, const ShadingContext& ctx) const {
     const auto& lights = scene->getAllLights();
     if (lights.empty()) return glm::dvec3(0.0);
 
     // Pick one light uniformly: pmf = 1/N
-    int idx = std::min((int)lights.size() - 1, (int)(rnd() * lights.size()));
+    int idx = std::min((int)lights.size() - 1,
+                       (int)(Sampling::rand1() * lights.size()));
     const Light* light = lights[idx];
     double lightPmf = 1.0 / double(lights.size());
 
-    glm::dvec3 P        = r.at(i);
-    glm::dvec3 N        = i.getN();
-    glm::dvec3 wo_world = -r.getDirection();
-    const Material& m   = i.getMaterial();
-
-    glm::dvec2 u(rnd(), rnd());
-    LightSample ls = light->sampleLi(P, u);
+    LightSample ls = light->sampleLi(ctx.P, Sampling::rand2());
     if (ls.pdf <= 0.0 || maxComp(ls.Li) == 0.0) return glm::dvec3(0.0);
 
-    double cosTheta = std::max(0.0, glm::dot(N, ls.wi));
+    double cosTheta = std::max(0.0, glm::dot(ctx.N, ls.wi));
     if (cosTheta == 0.0) return glm::dvec3(0.0);
 
-    // Build BxDF and transform both directions to local shading frame
-    isect i_mut = i;
-    std::unique_ptr<BxDF> bxdf = m.createBxDF(i_mut);
+    // transform ls.wi from world space into the local shading frame
+    glm::dvec3 wi_local = glm::dvec3(glm::dot(ls.wi, ctx.b1),
+                                    glm::dot(ls.wi, ctx.b2),
+                                    glm::dot(ls.wi, ctx.N));
 
-    glm::dvec3 b1, b2;
-    Sampling::orthonormalBasis(N, b1, b2);
-    auto toLocal = [&](const glm::dvec3& v) {
-      return glm::dvec3(glm::dot(v, b1), glm::dot(v, b2), glm::dot(v, N));
-    };
-    glm::dvec3 wo_local = toLocal(wo_world);
-    glm::dvec3 wi_local = toLocal(ls.wi);
-
-    glm::dvec3 f = bxdf->f(wo_local, wi_local);
+    glm::dvec3 f = ctx.bxdf->f(ctx.wo_local, wi_local);
     if (maxComp(f) == 0.0) return glm::dvec3(0.0);
 
-    // Visibility via existing shadowAttenuation (handles translucent occluders, portals)
-    glm::dvec3 vis = light->shadowAttenuation(r, P, i);
+    // Visibility via existing shadowAttenuation (handles translucent occluders, portals).
+    // The causal ray must be VISIBILITY-typed: shadowAttenuation uses the type
+    // to decide which way to apply the self-intersection epsilon offset (it
+    // only negates the direction when type != SHADOW). A SHADOW-typed causal
+    // ray would push the offset *into* the surface and instantly self-hit.
+    ray causal(ctx.P, -ctx.wo_world, glm::dvec3(1.0), ray::VISIBILITY);
+    glm::dvec3 vis = light->shadowAttenuation(causal, ctx.P, i);
     if (maxComp(vis) == 0.0) return glm::dvec3(0.0);
 
     glm::dvec3 contribution = f * ls.Li * vis * cosTheta / (lightPmf * ls.pdf);
@@ -571,8 +570,9 @@ glm::dvec3 RayTracer::sampleDirect(const ray& r, const isect& i) const {
       return contribution;     // delta light -> BSDF can't sample it -> MIS weight = 1
     }
 
-    // MIS for area lights (note: BxDF::pdf takes (wi, wo) per your interface)
-    double bsdf_pdf = bxdf->pdf(wi_local, wo_local);
+    // MIS for area lights (BxDF::pdf takes (wi, wo) per the BxDF interface)
+    double bsdf_pdf = ctx.bxdf->pdf(wi_local, ctx.wo_local);
+    // MIS power heuristic with exponent 2
     double w_l = (ls.pdf * ls.pdf) / (ls.pdf * ls.pdf + bsdf_pdf * bsdf_pdf);
     return contribution * w_l;
 }

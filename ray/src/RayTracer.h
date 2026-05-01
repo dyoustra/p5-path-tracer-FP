@@ -12,7 +12,23 @@
 #include <thread>
 #include <time.h>
 #include <atomic>
+#include <memory>
 #include <vector>
+
+class BxDF;
+
+// Cached per-intersection shading state shared between the BSDF sample
+// (next bounce) and the NEE direct-lighting evaluation. Holds the things
+// that are expensive or duplicated to recompute: the BxDF (heap-allocated
+// via Material::createBxDF) and the local shading frame.
+struct ShadingContext {
+  std::unique_ptr<BxDF> bxdf;
+  glm::dvec3 N;        // shading normal (world)
+  glm::dvec3 b1, b2;   // tangent/bitangent (world); { b1, b2, N } is orthonormal
+  glm::dvec3 P;        // world-space hit point
+  glm::dvec3 wo_world; // outgoing dir in world frame (= -ray.dir)
+  glm::dvec3 wo_local; // wo expressed in the local shading frame
+};
 
 class Scene;
 class Pixel {
@@ -57,8 +73,9 @@ private:
   glm::dvec3 trace(double x, double y);
   void workerLoop();
 
+  glm::dvec3 pathTracePixel(double x, double y);
   glm::dvec3 pathTrace(ray r, int maxDepth);
-  glm::dvec3 sampleDirect(const ray& r, const isect& i) const;
+  glm::dvec3 sampleDirect(const isect& i, const ShadingContext& ctx) const;
 
   std::unique_ptr<Scene> scene;
   Film film;

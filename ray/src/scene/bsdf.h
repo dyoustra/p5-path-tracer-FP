@@ -2,7 +2,6 @@
 
 #include <glm/glm.hpp>
 #include <cmath>
-#include <random>
 
 #include "../constants.h"
 #include "../sampling.h"
@@ -396,11 +395,9 @@ public:
         // Lobe selection needs a 3rd uniform random — VNDF already consumed
         // u.x and u.y. PBRT's Sample_f signature takes 3 uniforms for this
         // reason. Until we extend our BxDF interface, pull a fresh random
-        // from a thread-local RNG. TODO: change BxDF::sample_f to take 3
-        // uniforms and pass it down explicitly.
-        static thread_local std::mt19937 lobeRng{std::random_device{}()};
-        static thread_local std::uniform_real_distribution<double> lobeDist(0.0, 1.0);
-        const double selector = lobeDist(lobeRng);
+        // from the canonical Sampling RNG. TODO: change BxDF::sample_f to
+        // take 3 uniforms and pass it down explicitly.
+        const double selector = Sampling::rand1();
 
         if (selector < F) {
             // Reflection lobe
