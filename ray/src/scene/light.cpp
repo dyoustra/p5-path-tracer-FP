@@ -135,5 +135,26 @@ glm::dvec3 PointLight::shadowAttenuation(const ray &previousRay, const glm::dvec
 }
 
 
-#define VERBOSE 0
+/*** PATH TRACING STUFF */
+LightSample DirectionalLight::sampleLi(const glm::dvec3& P, const glm::dvec2& /*u*/) const {
+  LightSample ls;
+  ls.wi = -orientation;                // P -> "infinity in the light direction"
+  ls.Li = color;                       // no distance falloff
+  ls.pdf = 1.0;                        // delta — caller skips MIS
+  ls.p_light = P + 1e30 * ls.wi;       // shadow ray goes "to infinity"
+  return ls;
+}
+double DirectionalLight::pdfLi(const glm::dvec3& /*P*/, const glm::dvec3& /*wi*/) const { return 0.0; }
+bool   DirectionalLight::isDelta() const { return true; }
 
+LightSample PointLight::sampleLi(const glm::dvec3& P, const glm::dvec2& /*u*/) const {
+  LightSample ls;
+  glm::dvec3 d = position - P;
+  ls.wi = glm::normalize(d);
+  ls.Li = color * distanceAttenuation(P);  // inverse-square (or whatever the existing falloff is)
+  ls.pdf = 1.0;                            // delta
+  ls.p_light = position;                   // shadow ray endpoint = the actual point
+  return ls;
+}
+double PointLight::pdfLi(const glm::dvec3& /*P*/, const glm::dvec3& /*wi*/) const { return 0.0; }
+bool   PointLight::isDelta() const { return true; }

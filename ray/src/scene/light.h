@@ -11,6 +11,13 @@ using std::min;
 #include "scene.h"
 #include <FL/gl.h>
 
+struct LightSample {
+  glm::dvec3 wi;       // direction from shading point P toward the light
+  glm::dvec3 Li;       // incident radiance arriving at P along wi (no visibility)
+  double     pdf;      // pdf in solid angle, as seen from P
+  glm::dvec3 p_light;  // the point on the light we sampled (shadow ray endpoint)
+};
+
 class Light : public SceneElement {
 public:
   virtual glm::dvec3 shadowAttenuation(const ray &causal_r,
@@ -19,6 +26,10 @@ public:
   virtual glm::dvec3 getColor() const = 0;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const = 0;
 
+  /*** PATH TRACING STUFF */
+  virtual LightSample sampleLi(const glm::dvec3& P, const glm::dvec2& u) const = 0;
+  virtual double pdfLi(const glm::dvec3& P, const glm::dvec3& wi) const = 0;
+  virtual bool isDelta() const = 0; // a delta light has a dirac delta distribution (think: its a single point or direction, emission is not spread out at all)
 
 protected:
   Light(Scene *scene, const glm::dvec3 &col)
@@ -53,6 +64,10 @@ public:
   virtual glm::dvec3 getColor() const;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const;
 
+  virtual LightSample sampleLi(const glm::dvec3& P, const glm::dvec2& u) const;
+  virtual double pdfLi(const glm::dvec3& P, const glm::dvec3& wi) const;
+  virtual bool isDelta() const;
+
 protected:
   glm::dvec3 orientation;
 
@@ -75,6 +90,10 @@ public:
   virtual double distanceAttenuation(const glm::dvec3 &P) const;
   virtual glm::dvec3 getColor() const;
   virtual glm::dvec3 getDirection(const glm::dvec3 &P) const;
+
+  virtual LightSample sampleLi(const glm::dvec3& P, const glm::dvec2& u) const;
+  virtual double pdfLi(const glm::dvec3& P, const glm::dvec3& wi) const;
+  virtual bool isDelta() const;
 
   void setAttenuationConstants(float a, float b, float c) {
     constantTerm = a;
