@@ -4,6 +4,7 @@
 namespace Sampling {
     glm::dvec3 sampleUniformHemisphere(const glm::dvec3& n, double& pdf);
     glm::dvec3 sampleCosineHemisphere(const glm::dvec3& n, double& pdf);
+    void orthonormalBasis(const glm::dvec3& n, glm::dvec3& b1, glm::dvec3& b2);
 
     // Local-frame variants: assume the surface normal is (0, 0, 1).
     // The returned direction is already in local shading space, and the

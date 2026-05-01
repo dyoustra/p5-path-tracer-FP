@@ -5,6 +5,8 @@
 #include "../ui/TraceUI.h"
 #include "light.h"
 #include "ray.h"
+#include "../sampling.h"
+#include "../constants.h"
 extern TraceUI *traceUI;
 
 #include "../fileio/images.h"
@@ -119,4 +121,72 @@ double MaterialParameter::intensityValue(const isect &is) const {
     return (0.299 * value[0]) + (0.587 * value[1]) + (0.114 * value[2]);
   } else
     return (0.299 * _value[0]) + (0.587 * _value[1]) + (0.114 * _value[2]);
+}
+
+
+/*****
+ * PATH TRACING STUFF BELOW
+ ****/
+
+/** 
+ * This function evaluates the BSDF for this material at i given directions wo and wi.
+ * 
+ * For now, f(i, wo, wi) = (dot(N, wi) > 0) ? kd(i) / π : 0. Lambertian reflects only when 
+ * wi is on the same hemisphere as N
+ * 
+ * TODO: upgrade this to handle more complex materials, including specular and transmissive ones.
+ * @param i the intersection at which to evaluate the BSDF
+ * @param wo the outgoing direction (towards the camera)
+ * @param wi the incoming direction (towards the surface)
+ * @return the BSDF value for this configuration
+*/
+glm::dvec3 Material::f(const isect& i, const glm::dvec3& wo, const glm::dvec3& wi) const {
+  if (glm::dot(i.getN(), wi) > 0) {
+    return this->kd(i) / M_PI;
+  } else {
+    return glm::dvec3(0.0);
+  }
+}
+
+/**
+ * picks a direction to reflect in
+ * 
+ * NOTE: 
+ * sample_f and pdf must agree: if sample_f picks wi with density p, then pdf(wo, wi) must return
+ * exactly p.
+ * @param i the intersection at which to sample
+ * @param wo the outgoing direction (towards the camera)
+ * @param u a 2D random variable in [0, 1] x [0, 1] to use for sampling
+ * @return a BSDFSample containing the sampled incoming direction, the BSDF value for this configuration, and the pdf of the sampled direction
+ */
+BSDFSample Material::sample_and_f(const isect& i, const glm::dvec3& wo, const glm::dvec2& u) const {
+    BSDFSample bs;
+    // 1) sample local-frame direction (Z = up = surface normal)
+    double pdf;
+    glm::dvec3 wi_local = Sampling::sampleCosineHemisphereLocal(u, pdf);
+
+    // 2) build an orthonormal frame around the world-space normal
+    glm::dvec3 N = i.getN();
+    glm::dvec3 b1, b2;
+    Sampling::orthonormalBasis(N, b1, b2);
+
+    // 3) transform local -> world: wi = wi_local.x * b1 + wi_local.y * b2 + wi_local.z * N
+    bs.wi  = b1 * wi_local.x + b2 * wi_local.y + N * wi_local.z;
+    bs.f   = kd(i) / RayConstants::PI;
+    bs.pdf = pdf;                  // cos/π by construction
+    bs.isSpecular = false;
+    bs.eta = 1.0;
+
+    // Invariant: sample_and_f, f, and pdf must agree on the same wi.
+    assert(std::abs(this->pdf(i, wo, bs.wi) - bs.pdf) < 1e-9);
+    assert(glm::length(this->f(i, wo, bs.wi) - bs.f) < 1e-9);
+
+    return bs;
+}
+
+double Material::pdf(const isect& i, const glm::dvec3& wo, const glm::dvec3& wi) const {
+  // Cosine-weighted hemisphere pdf is cos(theta)/π. Below the horizon: 0.
+  double cosTheta = glm::dot(i.getN(), wi);
+  if (cosTheta <= 0.0) return 0.0;
+  return cosTheta / RayConstants::PI;
 }

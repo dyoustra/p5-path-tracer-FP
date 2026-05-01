@@ -139,6 +139,14 @@ private:
   TextureMap *_textureMap;
 };
 
+struct BSDFSample {
+  glm::dvec3 wi;        // sampled incoming direction (world space)
+  glm::dvec3 f;         // BSDF value for this sample (f(wo, wi))
+  double pdf;           // probability density in solid angle
+  bool isSpecular;      // skip MIS / NEE if true
+  double eta = 1.0;     // for refraction (Phase-2 hook)
+};
+
 class Material {
 public:
   Material()
@@ -236,6 +244,11 @@ public:
   bool Spec() const { return _spec; }
   bool Both() const { return _both; }
   bool Emis() const { return _emis; }
+
+  /*** PATH TRACING STUFF ***/
+  glm::dvec3 f(const isect& i, const glm::dvec3& wo, const glm::dvec3& wi) const;
+  BSDFSample sample_and_f(const isect& i, const glm::dvec3& wo, const glm::dvec2& u) const;
+  double     pdf(const isect& i, const glm::dvec3& wo, const glm::dvec3& wi) const;
 
 private:
   MaterialParameter _ke; // emissive (emits light)
