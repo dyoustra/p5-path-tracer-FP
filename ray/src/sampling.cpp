@@ -48,4 +48,12 @@ namespace Sampling {
         pdf = local_dir.z / RayConstants::PI;
         return world_dir;
     }
+
+    glm::dvec3 sampleCosineHemisphereLocal(const glm::dvec2& u, double& pdf) {
+        double r = sqrt(u.x);
+        double phi = 2 * RayConstants::PI * u.y;
+        glm::dvec3 local_dir(r * cos(phi), r * sin(phi), sqrt(1 - u.x));
+        pdf = local_dir.z / RayConstants::PI;
+        return local_dir;
+    }
 }
