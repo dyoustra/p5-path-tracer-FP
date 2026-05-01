@@ -165,7 +165,7 @@ TEST_F(PointLightTest, ShadowAttenuationNoOccluders) {
                      1.0, 0.0, 0.0);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light.shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light.shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // No objects blocking, should be fully lit
     EXPECT_VEC3_NEAR(glm::dvec3(1, 1, 1), atten);
@@ -188,7 +188,7 @@ TEST_F(PointLightTest, ShadowAttenuationWithOccluder) {
     scene->add(occluder);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Point is in shadow, attenuation should be 0
     EXPECT_VEC3_NEAR(glm::dvec3(0, 0, 0), atten);
@@ -211,7 +211,7 @@ TEST_F(PointLightTest, ShadowAttenuationWithTransmissive) {
     scene->add(occluder);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Should return kt (transmissive color)
     EXPECT_VEC3_NEAR(glm::dvec3(0.8, 0.5, 0.3), atten);
@@ -234,7 +234,7 @@ TEST_F(PointLightTest, ShadowAttenuationOccluderBehindLight) {
     scene->add(occluder);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Occluder is behind light, should be fully lit
     EXPECT_VEC3_NEAR(glm::dvec3(1, 1, 1), atten);
@@ -264,7 +264,7 @@ TEST_F(PointLightTest, ShadowAttenuationMultipleTransmissive) {
     scene->add(occluder2);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Combined: (0.5, 1.0, 1.0) * (1.0, 0.5, 1.0) = (0.5, 0.5, 1.0)
     EXPECT_VEC3_NEAR(glm::dvec3(0.5, 0.5, 1.0), atten);
