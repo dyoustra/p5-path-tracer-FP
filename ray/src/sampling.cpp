@@ -12,6 +12,13 @@ namespace {
 
 // how the math here works: https://claude.ai/share/2b1f998d-5b09-49b7-9190-4cf89f0e3d96
 namespace Sampling {
+    double rand1() { return dist(rng); }
+    glm::dvec2 rand2() {
+        double u1 = dist(rng);
+        double u2 = dist(rng);
+        return glm::dvec2(u1, u2);
+    }
+
     // returns world space direction
     glm::dvec3 sampleUniformHemisphere(const glm::dvec3& n, double& pdf) {
         double u1 = dist(rng);

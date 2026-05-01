@@ -3,6 +3,14 @@
 
 namespace Sampling
 {
+    // Single canonical thread-local RNG entry point. All scalar/2D random
+    // draws across the renderer (RR, lobe selection, light selection, AA
+    // subpixel jitter) must go through these so we have one stream per
+    // thread — keeps the door open for stratified sampling, Sobol, MIS
+    // dimension control, and reproducible seeds later.
+    double rand1();
+    glm::dvec2 rand2();
+
     glm::dvec3 sampleUniformHemisphere(const glm::dvec3 &n, double &pdf);
     glm::dvec3 sampleCosineHemisphere(const glm::dvec3 &n, double &pdf);
     void orthonormalBasis(const glm::dvec3 &n, glm::dvec3 &b1, glm::dvec3 &b2);
