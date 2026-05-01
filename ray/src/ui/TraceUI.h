@@ -52,6 +52,11 @@ public:
   void setCubeMap(CubeMap *cm);
   bool internalReflection() const { return m_internalReflection; }
   bool backfaceSpecular() const { return m_backfaceSpecular; }
+  bool pathTrace() const          { return m_pathTrace; }
+  void setPathTrace(bool b)       { m_pathTrace = b; }
+  int  getSamplesPerPixel() const { return m_nsamplesPerPixel; }
+  void setSamplesPerPixel(int n)  { m_nsamplesPerPixel = std::max(1, n); }
+  int  getRrStartDepth() const    { return m_nrrStartDepth; }
 
   // ray counter
   static void addRays(int number, int ctr) {
@@ -120,6 +125,11 @@ protected:
   bool m_internalReflection = true; // Enable reflection inside a translucent object.
   bool m_backfaceSpecular = false; // Enable specular component even seeing
                                    // through the back of a translucent object.
+
+  // PATH TRACING
+  bool m_pathTrace        = true;    // flip to true to test
+  int  m_nsamplesPerPixel = 16;      // number of samples per pixel for path tracing
+  int  m_nrrStartDepth    = 4;       // RR fires when bounces > this
 
   std::unique_ptr<CubeMap> cubemap;
 
