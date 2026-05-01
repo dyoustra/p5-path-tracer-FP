@@ -232,6 +232,70 @@ namespace Microfacet {
                                          alpha * stretchedH.y,
                                          std::max(0.0, stretchedH.z)));
     }
+
+    // Schlick's Fresnel approximation for conductors.
+    // F0 is the reflectance at normal incidence (the metal's tint).
+    // cosTheta is the angle between wo and the half-vector h.
+    inline glm::dvec3 fresnelSchlickConductor(const glm::dvec3& F0, double cosTheta) {
+        double oneMinusCos = 1.0 - cosTheta;
+        double oneMinusCos5 = oneMinusCos * oneMinusCos * oneMinusCos * oneMinusCos * oneMinusCos;
+        return F0 + (glm::dvec3(1.0) - F0) * oneMinusCos5;
+    }
 }
+
+// Rough metal — GGX microfacet BRDF with Schlick Fresnel.
+// As alpha -> 0 this approaches SpecularBRDF (mirror) with F0 tint.
+class ConductorBRDF : public BxDF {
+public:
+    ConductorBRDF(const glm::dvec3& F0, double alpha) : F0(F0), alpha(alpha) {}
+
+    // Formula: f = D(h) * G(wi, wo) * F(wo·h) / (4 * |wi.z| * |wo.z|)
+    glm::dvec3 f(const glm::dvec3& wo, const glm::dvec3& wi) const override {
+        // Early out if wi or wo is below the horizon (return dvec3(0)).
+        if (wi.z <= 0.0 || wo.z <= 0.0) return glm::dvec3(0.0);
+        // Compute the half-vector h = normalize(wi + wo).
+        glm::dvec3 h = glm::normalize(wi + wo);
+        // Compute the microfacet BRDF.
+        double D = Microfacet::D_GGX(h, alpha);
+        double G = Microfacet::G_Smith(wi, wo, alpha);
+        glm::dvec3 F = Microfacet::fresnelSchlickConductor(F0, glm::dot(wo, h));
+        return (D * G * F) / (4.0 * std::abs(wi.z) * std::abs(wo.z));
+    }
+
+    BSDFSample sample_f(const glm::dvec3& wo, const glm::dvec2& u) const override {
+        if (wo.z <= 0.0) return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+        // Sample a half-vector from the visible NDF, then reflect wo about it.
+        glm::dvec3 h = Microfacet::sampleGGXVNDF(wo, alpha, u);
+        glm::dvec3 wi = glm::reflect(-wo, h); // = 2*(wo·h)*h - wo
+
+        if (wi.z <= 0.0) return BSDFSample{wi, glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+        // pdf transforms: pdf(h) = D · G1(wo) · (wo·h) / wo.z
+        // pdf(wi) = pdf(h) / (4·(wo·h)) = D · G1(wo) / (4 · wo.z)
+        double D = Microfacet::D_GGX(h, alpha);
+        double G1_wo = Microfacet::G1_SmithGGX(wo, alpha);
+        double sampledPdf = D * G1_wo / (4.0 * wo.z);
+
+        return BSDFSample{wi, f(wo, wi), sampledPdf, BxDFFlags::GlossyReflection};
+    }
+
+    double pdf(const glm::dvec3& wi, const glm::dvec3& wo) const override {
+        if (wi.z <= 0.0 || wo.z <= 0.0) return 0.0;
+        glm::dvec3 h = wi + wo;
+        if (glm::dot(h, h) == 0.0) return 0.0;
+        h = glm::normalize(h);
+        double D = Microfacet::D_GGX(h, alpha);
+        double G1_wo = Microfacet::G1_SmithGGX(wo, alpha);
+        return D * G1_wo / (4.0 * wo.z);
+    }
+
+    BxDFFlags flags() const override {
+        return BxDFFlags::GlossyReflection;
+    }
+private:
+    glm::dvec3 F0;   // reflectance at normal incidence (metal tint, e.g. gold = (1.0, 0.86, 0.57))
+    double alpha;    // GGX roughness; 0 = mirror, 1 = very rough
+};
 
 
