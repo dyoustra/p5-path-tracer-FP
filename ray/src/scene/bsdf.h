@@ -15,12 +15,15 @@ enum BxDFFlags : unsigned int {
     Transmission = 1 << 1, // wi and wo are on opposite sides of the surface
     // Distribution axis
     Diffuse = 1 << 2, // Smooth, finite over hemisphere
-    Specular = 1 << 3, // Concentrated at a single direction
-    
+    Specular = 1 << 3, // Concentrated at a single direction (delta lobe)
+    Glossy = 1 << 4,  // Sharp but finite — microfacet BRDFs (rough metal, rough glass)
+
     DiffuseReflection   = Diffuse | Reflection,
     SpecularReflection  = Specular | Reflection,
     SpecularTransmission = Specular | Transmission,
-    SpecularReflectionTransmission = Specular | Reflection | Transmission
+    SpecularReflectionTransmission = Specular | Reflection | Transmission,
+    GlossyReflection = Glossy | Reflection,
+    GlossyReflectionTransmission = Glossy | Reflection | Transmission
 };
 
 // BSDF: Bidirectional Scattering Distribution Function
@@ -169,3 +172,66 @@ private:
     double interiorIor;         // index of refraction of the dielectric (e.g. 1.5 for glass). Exterior assumed to be air = 1.0
 
 };
+
+// MARK: GGX (Trowbridge-Reitz) microfacet primitives.
+// Used for ConductorBRDF and RoughDielectricBSDF.
+// All directions are in the local shading frame (normal = +z).
+// The half-vector h = normalize(wi + wo) for reflection.
+namespace Microfacet {
+    // Trowbridge-Reitz Normal Distribution Function.
+    // Returns the density of microfacets oriented toward h.
+    // Formula: D(h) = alpha^2 / (pi * ((h.z^2 * (alpha^2 - 1)) + 1)^2)
+    inline double D_GGX(const glm::dvec3& h, double alpha) {
+        if (h.z <= 0.0) return 0.0;
+        double innerDenom = ((h.z * h.z) * (alpha * alpha - 1)) + 1;
+        return (alpha * alpha) / (RayConstants::PI * (innerDenom * innerDenom));
+    }
+
+    // Smith G1 masking term for GGX.
+    // Returns the fraction of microfacets visible from direction w (not occluded by neighboring microfacets)
+    // Compact form: G1(w) = 2|w.z| / (|w.z| + sqrt(alpha^2 + (1-alpha^2) * w.z^2))
+    inline double G1_SmithGGX(const glm::dvec3& w, double alpha) {
+        double sqrtTerm = std::sqrt(alpha * alpha + (1 - alpha * alpha) * (w.z * w.z));
+        return 2 * std::abs(w.z) / (std::abs(w.z) + sqrtTerm);
+    }
+
+    // Bidirectional masking-shadowing (separable Smith approximation).
+    inline double G_Smith(const glm::dvec3& wi, const glm::dvec3& wo, double alpha) {
+        return G1_SmithGGX(wi, alpha) * G1_SmithGGX(wo, alpha);
+    }
+
+    // Heitz 2018 — sampling the GGX visible-NDF.
+    // Given outgoing direction wo (in local frame) and 2 uniform samples u,
+    // returns a half-vector h sampled proportional to D(h) * G1(wo) * <wo,h>.
+    // Sampling only the *visible* microfacets (rather than D(h) directly)
+    // dramatically lowers variance — every sample produces a valid wi.
+    inline glm::dvec3 sampleGGXVNDF(const glm::dvec3& wo, double alpha, const glm::dvec2& u) {
+        // 1. Stretch view direction by alpha to map ellipsoid → hemisphere
+        glm::dvec3 stretchedWo = glm::normalize(glm::dvec3(alpha * wo.x, alpha * wo.y, wo.z));
+
+        // 2. Build orthonormal basis around stretchedWo
+        double lenSq = stretchedWo.x * stretchedWo.x + stretchedWo.y * stretchedWo.y;
+        glm::dvec3 t1 = (lenSq > 0.0)
+            ? glm::dvec3(-stretchedWo.y, stretchedWo.x, 0.0) / std::sqrt(lenSq)
+            : glm::dvec3(1.0, 0.0, 0.0);
+        glm::dvec3 t2 = glm::cross(stretchedWo, t1);
+
+        // 3. Sample point on a disk, biased toward stretchedWo's direction
+        double r = std::sqrt(u.x);
+        double phi = 2.0 * RayConstants::PI * u.y;
+        double p1 = r * std::cos(phi);
+        double p2 = r * std::sin(phi);
+        double s = 0.5 * (1.0 + stretchedWo.z);
+        p2 = (1.0 - s) * std::sqrt(1.0 - p1 * p1) + s * p2;
+
+        // 4. Lift disk sample onto stretched hemisphere
+        glm::dvec3 stretchedH = p1 * t1 + p2 * t2 + std::sqrt(std::max(0.0, 1.0 - p1 * p1 - p2 * p2)) * stretchedWo;
+
+        // 5. Unstretch back to original space
+        return glm::normalize(glm::dvec3(alpha * stretchedH.x,
+                                         alpha * stretchedH.y,
+                                         std::max(0.0, stretchedH.z)));
+    }
+}
+
+
