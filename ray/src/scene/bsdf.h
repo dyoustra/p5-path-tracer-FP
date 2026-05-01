@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 #include <cmath>
+#include <random>
 
 #include "../constants.h"
 #include "../sampling.h"
@@ -241,6 +242,16 @@ namespace Microfacet {
         double oneMinusCos5 = oneMinusCos * oneMinusCos * oneMinusCos * oneMinusCos * oneMinusCos;
         return F0 + (glm::dvec3(1.0) - F0) * oneMinusCos5;
     }
+
+    // Schlick's Fresnel approximation for dielectrics.
+    // Returns the scalar reflection probability when light traveling through
+    // medium etaIncident hits a microfacet, with cosTheta being the angle
+    // between the outgoing ray and the microfacet normal h (i.e., dot(wo, h)).
+    inline double fresnelSchlickDielectric(double cosTheta, double etaIncident, double etaTransmitted) {
+        double r0 = (etaIncident - etaTransmitted) / (etaIncident + etaTransmitted);
+        r0 = r0 * r0;
+        return r0 + (1.0 - r0) * std::pow(1.0 - std::abs(cosTheta), 5.0);
+    }
 }
 
 // Rough metal — GGX microfacet BRDF with Schlick Fresnel.
@@ -299,3 +310,171 @@ private:
 };
 
 
+// Rough glass — GGX microfacet BSDF with two lobes (reflection + refraction)
+// weighted by dielectric Fresnel. As alpha -> 0 this approaches DielectricBSDF.
+//
+// Conventions:
+//   - wo, wi both point AWAY from the surface (PBRT outgoing convention).
+//   - wo.z and wi.z have the SAME sign for reflection, OPPOSITE signs for transmission.
+//   - To handle rays starting from inside the dielectric (wo.z < 0), we flip
+//     into a "canonical" frame where wo.z > 0, do the math, then unflip wi.
+//     Inside that canonical frame: etaUpper is the IOR on wo's side, etaLower
+//     is the IOR on the other side. Whether upper = air or glass depends on
+//     whether we flipped.
+class RoughDielectricBSDF : public BxDF {
+public:
+    RoughDielectricBSDF(const glm::dvec3& reflectance,
+                        const glm::dvec3& transmittance,
+                        double interiorIor,
+                        double alpha)
+        : reflectance(reflectance),
+          transmittance(transmittance),
+          interiorIor(interiorIor),
+          alpha(alpha) {}
+
+    glm::dvec3 f(const glm::dvec3& wo, const glm::dvec3& wi) const override {
+        if (wo.z == 0.0 || wi.z == 0.0) return glm::dvec3(0.0);
+
+        // Flip into canonical frame (woC.z > 0). f is symmetric under this
+        // flip because all the relevant quantities use absolute values.
+        const bool flipped = wo.z < 0.0;
+        const glm::dvec3 woC = flipped ? -wo : wo;
+        const glm::dvec3 wiC = flipped ? -wi : wi;
+        const double etaUpper = flipped ? interiorIor : 1.0;
+        const double etaLower = flipped ? 1.0 : interiorIor;
+
+        const bool isReflect = wiC.z > 0.0;
+
+        // Half-vector. For reflection h = normalize(wi+wo). For transmission
+        // h = -normalize(etaUpper*wo + etaLower*wi) — the IOR-weighted form
+        // that satisfies Snell's law per microfacet.
+        glm::dvec3 hUnnorm = isReflect
+            ? (woC + wiC)
+            : -(etaUpper * woC + etaLower * wiC);
+        if (glm::dot(hUnnorm, hUnnorm) == 0.0) return glm::dvec3(0.0);
+        glm::dvec3 h = glm::normalize(hUnnorm);
+        if (h.z < 0.0) h = -h;
+
+        const double cosThetaWoH = glm::dot(woC, h);
+        if (cosThetaWoH <= 0.0) return glm::dvec3(0.0);
+
+        const double D = Microfacet::D_GGX(h, alpha);
+        const double G = Microfacet::G_Smith(woC, wiC, alpha);
+        const double F = Microfacet::fresnelSchlickDielectric(cosThetaWoH, etaUpper, etaLower);
+
+        if (isReflect) {
+            return F * D * G * reflectance / (4.0 * woC.z * wiC.z);
+        }
+        // Transmission BTDF (Walter et al. 2007 eq. 21):
+        //   f_t = (1-F) · D · G · |wi·h|·|wo·h| · etaLower² /
+        //         (|wi.z|·|wo.z| · (etaUpper·(wo·h) + etaLower·(wi·h))²) · kt
+        const double cosThetaWiH = glm::dot(wiC, h);
+        const double denom = etaUpper * cosThetaWoH + etaLower * cosThetaWiH;
+        if (denom == 0.0) return glm::dvec3(0.0);
+        const double jacobian = etaLower * etaLower * std::abs(cosThetaWiH) * cosThetaWoH
+                                / (denom * denom);
+        return (1.0 - F) * D * G * transmittance * jacobian
+               / (woC.z * std::abs(wiC.z));
+    }
+
+    BSDFSample sample_f(const glm::dvec3& wo, const glm::dvec2& u) const override {
+        if (wo.z == 0.0) return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+        const bool flipped = wo.z < 0.0;
+        const glm::dvec3 woC = flipped ? -wo : wo;
+        const double etaUpper = flipped ? interiorIor : 1.0;
+        const double etaLower = flipped ? 1.0 : interiorIor;
+
+        // Sample microfacet normal from VNDF.
+        const glm::dvec3 h = Microfacet::sampleGGXVNDF(woC, alpha, u);
+        const double cosThetaWoH = glm::dot(woC, h);
+        if (cosThetaWoH <= 0.0)
+            return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+        const double F = Microfacet::fresnelSchlickDielectric(cosThetaWoH, etaUpper, etaLower);
+
+        // Lobe selection needs a 3rd uniform random — VNDF already consumed
+        // u.x and u.y. PBRT's Sample_f signature takes 3 uniforms for this
+        // reason. Until we extend our BxDF interface, pull a fresh random
+        // from a thread-local RNG. TODO: change BxDF::sample_f to take 3
+        // uniforms and pass it down explicitly.
+        static thread_local std::mt19937 lobeRng{std::random_device{}()};
+        static thread_local std::uniform_real_distribution<double> lobeDist(0.0, 1.0);
+        const double selector = lobeDist(lobeRng);
+
+        if (selector < F) {
+            // Reflection lobe
+            const glm::dvec3 wiC = glm::reflect(-woC, h);
+            if (wiC.z <= 0.0) return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+            const double D = Microfacet::D_GGX(h, alpha);
+            const double G1_wo = Microfacet::G1_SmithGGX(woC, alpha);
+            const double sampledPdf = F * D * G1_wo / (4.0 * woC.z);
+
+            const glm::dvec3 wi = flipped ? -wiC : wiC;
+            return BSDFSample{wi, f(wo, wi), sampledPdf, BxDFFlags::GlossyReflection};
+        }
+        // Transmission lobe — refract woC through h. glm::refract returns
+        // the zero vector on TIR.
+        const double eta = etaUpper / etaLower;
+        const glm::dvec3 wiC = glm::refract(-woC, h, eta);
+        if (glm::dot(wiC, wiC) == 0.0 || wiC.z >= 0.0) {
+            // TIR on this microfacet — surface absorbs the sample.
+            return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+        }
+
+        const double cosThetaWiH = glm::dot(wiC, h);
+        const double denom = etaUpper * cosThetaWoH + etaLower * cosThetaWiH;
+        if (denom == 0.0) return BSDFSample{glm::dvec3(0.0), glm::dvec3(0.0), 0.0, BxDFFlags::None};
+
+        const double D = Microfacet::D_GGX(h, alpha);
+        const double G1_wo = Microfacet::G1_SmithGGX(woC, alpha);
+        const double dhdwi = etaLower * etaLower * std::abs(cosThetaWiH) / (denom * denom);
+        const double sampledPdf = (1.0 - F) * D * G1_wo * cosThetaWoH * dhdwi / woC.z;
+
+        const glm::dvec3 wi = flipped ? -wiC : wiC;
+        const BxDFFlags transmissionFlags = static_cast<BxDFFlags>(BxDFFlags::Glossy | BxDFFlags::Transmission);
+        return BSDFSample{wi, f(wo, wi), sampledPdf, transmissionFlags};
+    }
+
+    double pdf(const glm::dvec3& wi, const glm::dvec3& wo) const override {
+        if (wo.z == 0.0 || wi.z == 0.0) return 0.0;
+        const bool flipped = wo.z < 0.0;
+        const glm::dvec3 woC = flipped ? -wo : wo;
+        const glm::dvec3 wiC = flipped ? -wi : wi;
+        const double etaUpper = flipped ? interiorIor : 1.0;
+        const double etaLower = flipped ? 1.0 : interiorIor;
+
+        const bool isReflect = wiC.z > 0.0;
+        glm::dvec3 hUnnorm = isReflect
+            ? (woC + wiC)
+            : -(etaUpper * woC + etaLower * wiC);
+        if (glm::dot(hUnnorm, hUnnorm) == 0.0) return 0.0;
+        glm::dvec3 h = glm::normalize(hUnnorm);
+        if (h.z < 0.0) h = -h;
+
+        const double cosThetaWoH = glm::dot(woC, h);
+        if (cosThetaWoH <= 0.0) return 0.0;
+        const double D = Microfacet::D_GGX(h, alpha);
+        const double G1_wo = Microfacet::G1_SmithGGX(woC, alpha);
+        const double F = Microfacet::fresnelSchlickDielectric(cosThetaWoH, etaUpper, etaLower);
+
+        if (isReflect) {
+            return F * D * G1_wo / (4.0 * woC.z);
+        }
+        const double cosThetaWiH = glm::dot(wiC, h);
+        const double denom = etaUpper * cosThetaWoH + etaLower * cosThetaWiH;
+        if (denom == 0.0) return 0.0;
+        const double dhdwi = etaLower * etaLower * std::abs(cosThetaWiH) / (denom * denom);
+        return (1.0 - F) * D * G1_wo * cosThetaWoH * dhdwi / woC.z;
+    }
+
+    BxDFFlags flags() const override {
+        return BxDFFlags::GlossyReflectionTransmission;
+    }
+private:
+    glm::dvec3 reflectance;     // kr
+    glm::dvec3 transmittance;   // kt
+    double interiorIor;         // IOR of the dielectric (1.5 for glass). Exterior = 1.0.
+    double alpha;               // GGX roughness; 0 = smooth dielectric, 1 = very rough
+};
