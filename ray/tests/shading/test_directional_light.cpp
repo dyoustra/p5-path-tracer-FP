@@ -68,7 +68,7 @@ TEST_F(DirectionalLightTest, ShadowAttenuationNoOccluders) {
                            glm::dvec3(1, 1, 1));
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light.shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light.shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // No objects in scene, should be fully lit
     EXPECT_VEC3_NEAR(glm::dvec3(1, 1, 1), atten);
@@ -91,7 +91,7 @@ TEST_F(DirectionalLightTest, ShadowAttenuationWithOccluder) {
     scene->add(occluder);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Point is in shadow, attenuation should be 0
     EXPECT_VEC3_NEAR(glm::dvec3(0, 0, 0), atten);
@@ -113,7 +113,7 @@ TEST_F(DirectionalLightTest, ShadowAttenuationWithTransmissive) {
     scene->add(occluder);
 
     ray r = make_ray(glm::dvec3(0, 0, 0), glm::dvec3(0, 1, 0));
-    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0));
+    glm::dvec3 atten = light->shadowAttenuation(r, glm::dvec3(0, 0, 0), isect());
 
     // Should return kt value
     EXPECT_VEC3_NEAR(glm::dvec3(0.5, 0.7, 0.9), atten);

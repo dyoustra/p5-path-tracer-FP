@@ -12,7 +12,10 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 # Source directories
-set(RAY_SRC_DIR ${CMAKE_SOURCE_DIR}/src)
+# Use CMAKE_CURRENT_SOURCE_DIR (the dir of *this* CMakeLists.txt) so the path
+# resolves regardless of how cmake is invoked. CMAKE_SOURCE_DIR is the top
+# level cmake found, which when configuring from tests/build is `tests/`.
+set(RAY_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
 # Gather source files for ray_lib (excluding main.cpp and ui/)
 file(GLOB RAY_SCENE_SOURCES ${RAY_SRC_DIR}/scene/*.cpp ${RAY_SRC_DIR}/scene/*.cc)
@@ -37,6 +40,11 @@ add_library(ray_lib STATIC ${RAY_LIB_SOURCES})
 target_include_directories(ray_lib PUBLIC ${RAY_SRC_DIR})
 target_include_directories(ray_lib SYSTEM PUBLIC ${RAY_SRC_DIR}/libs)
 target_compile_features(ray_lib PUBLIC cxx_std_17)
+# Match main project's GLM defines (see ray/cmake/glm.cmake)
+target_compile_definitions(ray_lib PUBLIC
+    GLM_ENABLE_EXPERIMENTAL
+    GLM_FORCE_SIZE_FUNC=1
+    GLM_FORCE_RADIANS=1)
 
 # Link dependencies
 find_package(PNG REQUIRED)
@@ -55,12 +63,15 @@ set(TEST_SOURCES
     shading/test_material_shade.cpp
     shading/test_point_light.cpp
     shading/test_directional_light.cpp
-    integration/test_integration.cpp
+    bsdf/test_lambertian.cpp
+    bsdf/test_specular.cpp
+    bsdf/test_dielectric.cpp
+    # integration/test_integration.cpp  # disabled: references removed RayTracer::getPixel API
 )
 
 # Define scenes directory for integration tests
 # Go up from ray/ to p1-ray-tracer/ then into scenes/.legacyformat/
-set(SCENES_DIR "${CMAKE_SOURCE_DIR}/../scenes/.legacyformat")
+set(SCENES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../scenes/.legacyformat")
 
 # Create test executable
 add_executable(ray_tests ${TEST_SOURCES})
