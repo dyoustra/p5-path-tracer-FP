@@ -122,6 +122,8 @@ public:
     this->transform = transform;
   };
 
+  const MatrixTransform& getTransform() const { return transform; }
+
   // Override to build sub-object acceleration structures (e.g. face BVH in Trimesh)
   virtual void buildAccelStructure() {}
 
@@ -204,6 +206,9 @@ public:
   void glDraw(int quality, bool actualMaterials, bool actualTextures) const;
 
   const BoundingBox &bounds() const { return sceneBounds; }
+
+  void buildAreaLights();
+  const Light* findAreaLightForObject(const SceneObject* obj) const;
 
 
 private:

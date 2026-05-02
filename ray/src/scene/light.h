@@ -118,4 +118,27 @@ public:
 protected:
 };
 
+class DiffuseAreaLight : public Light {
+public:
+  DiffuseAreaLight(Scene* scene, const SceneObject* shape);
+
+  // Light interface (Whitted-side; not used in PT but needed for pure-virtual)
+  glm::dvec3 shadowAttenuation(const ray& r, const glm::dvec3& pos, const isect& i) const override;
+  double     distanceAttenuation(const glm::dvec3& P) const override;
+  glm::dvec3 getColor() const override;
+  glm::dvec3 getDirection(const glm::dvec3& P) const override;
+
+  // Path Tracing interface
+  LightSample sampleLi(const glm::dvec3& P, const glm::dvec2& u) const override;
+  double      pdfLi(const glm::dvec3& P, const glm::dvec3& wi) const override;
+  bool        isDelta() const override { return false; }
+
+  const SceneObject* getShape() const { return shape; }   // for "ignore self" in shadow tests
+
+private:
+  const SceneObject* shape;     // non-owning (Scene owns)
+  glm::dvec3 worldNormal;       // precomputed at construction
+  double     worldArea;         // precomputed at construction
+};
+
 #endif // __LIGHT_H__

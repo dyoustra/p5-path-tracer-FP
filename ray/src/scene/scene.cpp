@@ -4,6 +4,7 @@
 #include "bvh.h"
 #include "light.h"
 #include "scene.h"
+#include "../SceneObjects/Square.h"
 #include <glm/gtx/extended_min_max.hpp>
 #include <glm/gtx/io.hpp>
 #include <iostream>
@@ -170,4 +171,24 @@ TextureMap *Scene::getTexture(string name) {
     return textureCache[name].get();
   }
   return itr->second.get();
+}
+
+void Scene::buildAreaLights() {
+  for (Geometry* g : objects) {
+    SceneObject* obj = dynamic_cast<SceneObject*>(g);
+    if (!obj || !obj->getMaterial().Emis()) continue;
+    if (!dynamic_cast<Square*>(obj)) continue; // for now, we only support square area lights
+    add(new DiffuseAreaLight(this, obj));
+  }
+}
+
+const Light* Scene::findAreaLightForObject(const SceneObject* obj) const {
+  for (Light* l : lights) {
+    if (auto* al = dynamic_cast<DiffuseAreaLight*>(l)) {
+      if (al->getShape() == obj) {
+        return al;
+      }
+    }
+  }
+  return nullptr;
 }

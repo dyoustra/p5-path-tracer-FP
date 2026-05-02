@@ -109,6 +109,7 @@ glm::dvec3 RayTracer::tracePixel(int i, int j) {
       glm::dvec3 c = pathTracePixel(x, y);
       film.addSample(i, j, c);
       acc += c;
+      n++;
     }
   }
   return acc / double(spp);
@@ -292,6 +293,7 @@ bool RayTracer::loadScene(const char *fn) {
   if (!sceneLoaded())
     return false;
 
+  scene->buildAreaLights();
   return true;
 }
 
@@ -390,6 +392,8 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
   glm::dvec3 L(0.0);
   glm::dvec3 beta(1.0);
   bool specularBounce = false;   // no previous ray was specular at start of path
+  double pdf_b = 0.0;     // BSDF pdf from previous bounce
+  glm::dvec3 prev_P(0.0); // previous shading point (for light pdf computation) 
 
   for (int bounces = 0; ; bounces++) {
     isect i;
@@ -404,10 +408,30 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
     }
 
     const Material& m = i.getMaterial();
+    glm::dvec3 N        = i.getN();
+    glm::dvec3 P        = r.at(i);
+    glm::dvec3 wo_world = -r.getDirection();
 
-    // emission: single-counted (no NEE on emissive geometry yet)
-    if (m.Emis()) {
-      L += beta * m.ke(i);
+    glm::dvec3 Le = m.ke(i);
+    if (maxComp(Le) > 0.0) {
+      if (bounces == 0 || specularBounce) {
+        // primary or specular bounce: NEE could not have sampled this hit
+        L += beta * Le;
+      } else {
+        const SceneObject* obj = dynamic_cast<const SceneObject*>(i.getObject());
+        const Light* hitLight = obj ? scene->findAreaLightForObject(obj) : nullptr;
+        if (hitLight) {
+          // MIS weight: BSDF strategy vs NEE strategy for this hit
+          double light_pmf = 1.0 / double(scene->getAllLights().size());
+          double light_pdf = hitLight->pdfLi(prev_P, r.getDirection());
+          double full_light_pdf = light_pmf * light_pdf;
+          double w_b = (pdf_b * pdf_b) / (pdf_b * pdf_b + full_light_pdf * full_light_pdf);
+          L += beta * Le * w_b;
+        } else {
+          // emissive non-samplable geometry: full weight
+          L += beta * Le;
+        }
+      }
     }
 
     // Build the BxDF and shading frame ONCE for this hit. Both NEE
@@ -439,6 +463,9 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
 
     // Sample BxDF in local frame
     BSDFSample bs = ctx.bxdf->sample_f(ctx.wo_local, Sampling::rand2());
+    pdf_b = bs.pdf; // save for MIS weight at next hit
+    prev_P = P;   // save for light pdf computation at next hit
+    specularBounce = (bs.flags & BxDFFlags::Specular) != 0; // save for NEE at next hit
     if (bs.pdf <= 0.0 || maxComp(bs.brdfValue) == 0.0) break;
 
     // Transform sampled wi back to world frame
@@ -502,10 +529,10 @@ glm::dvec3 RayTracer::sampleDirect(const isect& i, const ShadingContext& ctx) co
       return contribution;     // delta light -> BSDF can't sample it -> MIS weight = 1
     }
 
-    // MIS for area lights (BxDF::pdf takes (wi, wo) per the BxDF interface)
+    // MIS for area lights (note: BxDF::pdf takes (wi, wo) per the BxDF interface)
     double bsdf_pdf = ctx.bxdf->pdf(wi_local, ctx.wo_local);
-    // MIS power heuristic with exponent 2
-    double w_l = (ls.pdf * ls.pdf) / (ls.pdf * ls.pdf + bsdf_pdf * bsdf_pdf);
+    double full_light_pdf = lightPmf * ls.pdf;
+    double w_l = (full_light_pdf * full_light_pdf) / (bsdf_pdf * bsdf_pdf + full_light_pdf * full_light_pdf);
     return contribution * w_l;
 }
 
