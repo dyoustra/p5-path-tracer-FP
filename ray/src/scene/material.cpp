@@ -50,12 +50,16 @@ glm::dvec3 Material::shade(Scene *scene, const ray &r, const isect &i) const {
 }
 
 std::unique_ptr<BxDF> Material::createBxDF(isect& i) const {
-  if (this->Refl() && this->Trans()) {
+  if (this->Trans()) {
+    // Dielectrics are always partially reflective (Fresnel). If the scene
+    // file omits `reflective`, default kr to white so a "transmissive-only"
+    // material still behaves like real glass.
+    glm::dvec3 kr = this->Refl() ? this->kr(i) : glm::dvec3(1.0);
     if (this->Rough()) {
       return std::make_unique<RoughDielectricBSDF>(
-          this->kr(i), this->kt(i), this->index(i), this->roughness(i));
+          kr, this->kt(i), this->index(i), this->roughness(i));
     }
-    return std::make_unique<DielectricBSDF>(this->kr(i), this->kt(i), this->index(i));
+    return std::make_unique<DielectricBSDF>(kr, this->kt(i), this->index(i));
   } else if (this->Refl()) {
     if (this->Rough()) {
       // Conductor uses kr as the F0 tint (per-channel reflectance at normal incidence).
