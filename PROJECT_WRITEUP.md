@@ -52,7 +52,19 @@ Bidirectional PT, Photon Mapping, Caustics, Radiosity.
 
 The general flow of the path tracer is as follows. The general I/O is very similar to that of the Ray Tracer project.
 
-A scene file (.json or .ray, our custom scenes live in `scenes/theoscars`) gets parsed into a Scene that owns all geometry, lights, and camera. The `RayTracer` object then spins up a number of worker threads, default 32, which each own their own tile of the greater picture being rendered. They pull these pixel indices off a shared atomic counder `TODO: the atomic counter in RayTracer.h` and call `trace(x, y)`, generating the camera ray for that pixel.
+A scene file (.json or .ray, our custom scenes live in `scenes/theoscars`) gets parsed into a Scene that owns all geometry, lights, and camera. Once the `RayTracer` object is created, instead of calling `traceRay`, our old Whitted-style method, we call `pathTrace`. 
+
+Path Trace recursion is actually just a single for loop, with each iteration being one single bounce of one path. Every bounce hit calls `BxDF::sample_f`, and depending on the material that got hit, a type of BSDF from `BxDF.h` will return a random direction, according to that material's distribution. The loop then just follows that ray until it dies, recursively.
+
+We track the path's running throughoput in a `dvec3 beta` that starts at 1 and gets multiplied by `f * |cos θ| / pdf` after every bounce. Whenever we hit an *emissive* surface, we add `beta * Le` to the pixel's accumulated radiance. This is the only concrete "shading the path tracer does, now that the Phong Illumination equation has been ripped out, along with `Material::shade` from the Ray Tracer. the only lighting that truly comes in is from random bounces into emissive geometry and lights. 
+
+We also do Next-Event Estimation to directly sample point and directional lights to allow old scenes to work, as without it, BRDF sampling would never randomly hit them. We do this in addition to the indirect bounce, by explicitly sampling one (or more) lights, send a shadow ray, and adding `f * Le * cos(θ) / pdf_light` if the shadow ray is unoccluded. 
+
+To keep the loop unbaised <TODO: what does this mean??> without capping depth too aggressively, we use Russian Roulette after a few bounces. Essentially, there is an increasing probability after every bounce that the path will die. We represent this probability as `q = 1 - max(beta)` for any given round, and if it survives, we divide `beta` by `(1 - q)` to preserve the expected value. This lets bright paths run long while dim paths get culled cheaply.
+
+Each pixel runs many independent paths, which we then accumulate and average together. `traceImage` loops `n_passes` times over the whole image (one sample per pixel per pass), so the GUI fills in noisy then refines to show the visual progression as samples per pixel increase. 
+
+Subpixel positions come from a stratified k by k jitter grid so the samples cover the pixel evenly instead of clumping. Materials build their `BxDF` once per hit via `Material::createBxDF`, and we cache the tangent frame, world-to-local transformed `wo`, and the `BxDF` pointer in a `ShadingContext` struct so the NEE estimator and the BSDF sample share work instead of recomputing it.
 
 Other engineering notes:
 
