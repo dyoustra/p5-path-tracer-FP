@@ -13,6 +13,11 @@ Danny Youstra: I have, on my honor, completed the UT online course evaluation su
 
 Noah Schell: I have, on my honor, completed the UT online course evaluation survey for this course.
 
+## Report
+
+Our `report.pdf` is included, however the equations render better in the markdown file version of the report, which is also available
+as `report.md`. 
+
 ## Build & Run
 
 This project can be built and run the same way as the ray tracer project:
