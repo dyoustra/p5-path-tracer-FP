@@ -4,12 +4,12 @@ Danny Youstra (dpy87) and Noah Schell (nts645)
 
 ## Project Overview
 
-*Briefly describe the goals of the project you worked on, and how the key algorithms and components work. Provide any mathematical derivations or equations needed to understand how your project's solution works.*
-
-We decided to convert our code from the Ray Tracer project, which we wrote together, into a Path Tracer. We setup our project in a phase-based system, drawing on features discussed in lecture and outlined in the *Physically Based Rendering* textbook.
+We decided to convert our code from the Ray Tracer project, which we wrote together, into a Path Tracer. We setup our project in a phase-based system, drawing on features discussed in lecture and outlined in the *Physically Based Rendering* (https://www.pbrt.org/) textbook.
 
 The Phases are as follows:
 ### Phase 0:Engine Prep
+
+- **HDR Accumulation Buffer** We created infrastructure to maintain a buffer of `dvec3` per pixel to acumulate the path-traced radiance and divide at the end. 
 
 ### Phase 1: Rendering Equation & Sampling Math
 
@@ -37,16 +37,19 @@ Plugging this pdf into the estimator with the Lambertian $f$ collapses the per-s
 
 ### Phase 2: Path Tracing Core
 
-These are the core phases, after which our renderer becomes a true Path Tracer. We set this as our bare minimum. The following phases help show the capabilities of a path-traced renderer over a generic Whitted-style Ray Tracer, and help increase the quality and performance of our Path Tracer.
-### Phase 3: Quality: Direct Lighting, Importance Sampling
+These are the core phases, after which our renderer becomes a true Path Tracer. We set this as our bare minimum. The path tracer is a for loop, not a recursion, and each iteration handles a bounce. The loop tracks the accumulated radiance, ray, beta, bounces, and a few bookkeeping items. At each iteration, we check for intersection, accumulate emission, BSDF sample for next direction, update beta, and spawn the next ray. The loop ends when we hit a light, miss, or reach max depth or Russian roulette. 
 
+### Phase 3: Quality: Direct Lighting, Importance Sampling, Russian Roulette
+
+We added Next-Event Estimation to directly sample point/directional lights. We used MIS to combine the NEE/BSDF samples with a power heuristic. We added russian roulette after a few bounces to keep the loop unbiased without capping depth too aggressively.
 
 ### Phase 4: Deliverables: Custom Scenes.
 
+We created a handful of custom scenes to highlight the capabilities of our path tracer. We have scenes that show off a variety of unique BRDFs, a hint of caustics, and a lot of indirect lighting, color bleeding, and soft shadows. Please see the precomputed scenes in `rendered_scenes` for the results.
 
-### Phase 5 (Time Permitting): WOW features.
-Bidirectional PT, Photon Mapping, Caustics, Radiosity.
+### Phase 5: Denoising
 
+Even with high spp, noise was all over our images. We implemented a joint bilateral filter using albedo + normal + world position AOVs. Each pixel's neighbors contribution is weighted by the product of four Gaussians depending on these factors to determine the blending. We added world position to help reserve edges between objects that have similar normals and albedos. We also added Firefly clamping since it is simple. 
 
 ## Section 2 - Engineering
 
@@ -60,7 +63,9 @@ We track the path's running throughoput in a `dvec3 beta` that starts at 1 and g
 
 We also do Next-Event Estimation to directly sample point and directional lights to allow old scenes to work, as without it, BRDF sampling would never randomly hit them. We do this in addition to the indirect bounce, by explicitly sampling one (or more) lights, send a shadow ray, and adding `f * Le * cos(θ) / pdf_light` if the shadow ray is unoccluded. 
 
-To keep the loop unbaised <TODO: what does this mean??> without capping depth too aggressively, we use Russian Roulette after a few bounces. Essentially, there is an increasing probability after every bounce that the path will die. We represent this probability as `q = 1 - max(beta)` for any given round, and if it survives, we divide `beta` by `(1 - q)` to preserve the expected value. This lets bright paths run long while dim paths get culled cheaply.
+We use multiple importance sampling to combine the NEE and BSDF samples. This creates a nice weighting between the estimators using a power heuristic with exponent 2. 
+
+To keep the loop unbiased without capping depth too aggressively, we use Russian Roulette after a few bounces. Essentially, there is an increasing probability after every bounce that the path will die. We represent this probability as `q = 1 - max(beta)` for any given round, and if it survives, we divide `beta` by `(1 - q)` to preserve the expected value. This lets bright paths run long while dim paths get culled cheaply.
 
 Each pixel runs many independent paths, which we then accumulate and average together. `traceImage` loops `n_passes` times over the whole image (one sample per pixel per pass), so the GUI fills in noisy then refines to show the visual progression as samples per pixel increase. 
 
@@ -69,3 +74,5 @@ Subpixel positions come from a stratified k by k jitter grid so the samples cove
 Other engineering notes:
 
 - **Local to world frames** (`Sampling::orthonormalBasis`). When in `Sampling.h`, we allow both local and world frame hemisphere sampling. We build a tangent basis around the shading normal using the branchless method from Duff et al. (Pixar) (*Building an Orthonormal Basis, Revisited*, 2017), which avoids the singularity at $n_z = -1$ per the paper.
+
+- **Area Lights**. We support area lights (emissive squares) by sampling uniformly on the square and sending shadow rays, but we first must convert from the sampled point to solid angle measure for the estimator. This was a tricky piece of math, but we found the conversion and implemented it correctly. 
