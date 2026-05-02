@@ -2,6 +2,7 @@
 #define __FILM_H__
 
 #include <glm/vec3.hpp>
+#include <string>
 #include <vector>
 
 enum class ToneMappingMethod {
@@ -25,6 +26,10 @@ public:
   void setPixel(int i, int j, glm::dvec3 color);
   unsigned char *data() { return buffer.data(); }
 
+  void addAOV(int i, int j, const glm::dvec3& albedo, const glm::dvec3& normal, const glm::dvec3& position);
+  void denoise(int radius, double sigma_s, double sigma_a, double sigma_n, double sigma_p);
+  void dumpAOVs(const std::string& albedo_path, const std::string& normal_path);
+
   ToneMappingMethod toneMappingMethod = ToneMappingMethod::Reinhard;
 
 private:
@@ -45,6 +50,12 @@ private:
   std::vector<int> sample_count;
   // Final pixel values, clamped to [0, 255]. Display cache.
   std::vector<unsigned char> buffer;
+
+  std::vector<glm::dvec3> albedo_buffer;
+  std::vector<glm::dvec3> normal_buffer;
+  std::vector<glm::dvec3> position_buffer;   // world-space hit point at primary intersection (3rd guide for joint bilateral)
+  std::vector<glm::dvec3> denoised_buffer;
+  bool useDenoiseBuffer = false;   // set by denoise(); develop() reads from denoised_buffer when true
 };
 
 #endif // __FILM_H__

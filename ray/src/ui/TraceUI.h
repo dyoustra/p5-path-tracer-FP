@@ -62,6 +62,13 @@ public:
   int getSamplesPerPixel() const { return m_nsamplesPerPixel; }
   void setSamplesPerPixel(int n) { m_nsamplesPerPixel = std::max(1, n); }
   int getRrStartDepth() const { return m_nrrStartDepth; }
+  double getFireflyClamp() const { return m_fireflyClamp; }
+  bool getDenoise() const { return m_bDenoise; }
+  int getDenoiseRadius() const { return m_nDenoiseRadius; }
+  double getDenoiseSigmaSpatial() const { return m_dDenoiseSigmaSpatial; }
+  double getDenoiseSigmaAlbedo() const { return m_dDenoiseSigmaAlbedo; }
+  double getDenoiseSigmaNormal() const { return m_dDenoiseSigmaNormal; }
+  double getDenoiseSigmaPosition() const { return m_dDenoiseSigmaPosition; }
 
   // ray counter
   static void addRays(int number, int ctr)
@@ -138,9 +145,18 @@ protected:
                                     // through the back of a translucent object.
 
   // PATH TRACING
-  bool m_pathTrace = true;     // flip to true to test
-  int m_nsamplesPerPixel = 16; // number of samples per pixel for path tracing
-  int m_nrrStartDepth = 1;     // RR fires when bounces > this
+  bool    m_pathTrace = true;      // flip to true to test
+  int     m_nsamplesPerPixel = 16; // number of samples per pixel for path tracing
+  int     m_nrrStartDepth = 1;     // RR fires when bounces > this
+  double  m_fireflyClamp = 50.0;   // for firefly clamping
+  
+  bool m_bDenoise = true;
+  int m_nDenoiseRadius = 3; // 11x11 window
+  double m_dDenoiseSigmaSpatial  = 3.0;   // in pixel units, determines how much weight is given to neighboring pixels based on distance
+  double m_dDenoiseSigmaAlbedo   = 0.03;  // only blur when nearly identical materials
+  double m_dDenoiseSigmaNormal   = 0.1;   // only within near-coplanar regions
+  double m_dDenoiseSigmaPosition = 0.1;   // world-space distance; tuned for ~2x2x2 scenes (Cornell-ish). Stops box-front from blurring with wall behind.
+
 
   std::unique_ptr<CubeMap> cubemap;
 

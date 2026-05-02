@@ -73,8 +73,15 @@ private:
   glm::dvec3 trace(double x, double y);
   void workerLoop();
 
-  glm::dvec3 pathTracePixel(double x, double y);
-  glm::dvec3 pathTrace(ray r, int maxDepth);
+  struct PathOutputs {
+    glm::dvec3 albedo   = glm::dvec3(0.0);
+    glm::dvec3 normal   = glm::dvec3(0.0);
+    glm::dvec3 position = glm::dvec3(0.0);
+    bool hasAOV = false;
+  };
+
+  glm::dvec3 pathTracePixel(double x, double y, PathOutputs* aov_out = nullptr);
+  glm::dvec3 pathTrace(ray r, int maxDepth, PathOutputs* aov_out = nullptr);
   glm::dvec3 sampleDirect(const isect& i, const ShadingContext& ctx) const;
 
   std::unique_ptr<Scene> scene;

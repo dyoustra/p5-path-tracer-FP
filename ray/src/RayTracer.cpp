@@ -60,13 +60,13 @@ glm::dvec3 RayTracer::trace(double x, double y) {
 // Builds a camera ray for normalized pixel (x,y) and runs the iterative path
 // tracer. Lives here so tracePixel can call it directly when path tracing,
 // without going through trace() and rechecking the mode.
-glm::dvec3 RayTracer::pathTracePixel(double x, double y) {
+glm::dvec3 RayTracer::pathTracePixel(double x, double y, PathOutputs* aov_out) {
   if (TraceUI::m_debug) {
     scene->clearIntersectCache();
   }
   ray r(glm::dvec3(0, 0, 0), glm::dvec3(0, 0, 0), glm::dvec3(1, 1, 1), ray::VISIBILITY);
   scene->getCamera().rayThrough(x, y, r);
-  return pathTrace(r, traceUI->getDepth());
+  return pathTrace(r, traceUI->getDepth(), aov_out);
 }
 
 // One-shot trace at pixel (i, j) used by the debug-click path in TraceGLWindow.
@@ -105,8 +105,11 @@ glm::dvec3 RayTracer::traceOneSample(int i, int j, int pass) {
   double jy = (sy + Sampling::rand1()) / double(k);
   double x = (i + jx) / double(buffer_width);
   double y = (j + jy) / double(buffer_height);
-  glm::dvec3 c = pathTracePixel(x, y);
+  PathOutputs aov;
+  glm::dvec3 c = pathTracePixel(x, y, &aov);
+  c = glm::min(c, glm::dvec3(traceUI->getFireflyClamp())); // simple clamping to avoid extreme outliers dominating the image
   film.addSample(i, j, c);
+  film.addAOV(i, j, aov.albedo, aov.normal, aov.position); // for now, we always call addAOV, but we can add a counter later to be more precise to divide by that instead of sample_count later on
   return c;
 }
 
@@ -357,7 +360,15 @@ void RayTracer::waitRender() {
   for (auto &thread : threadPool) {
     thread.join();
   }
+  if (traceUI->getDenoise()) {
+    film.denoise(traceUI->getDenoiseRadius(),
+                 traceUI->getDenoiseSigmaSpatial(),
+                 traceUI->getDenoiseSigmaAlbedo(),
+                 traceUI->getDenoiseSigmaNormal(),
+                 traceUI->getDenoiseSigmaPosition());
+  }
   film.developAll();
+  // only used to debug: film.dumpAOVs("debug_albedo.png", "debug_normal.png");
 }
 
 // Progressive worker: one (block, pass) work item per fetch. Because the
@@ -392,7 +403,7 @@ void RayTracer::stopTracing() {
 
 /*** PATH TRACING BELOW ***/
 
-glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
+glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth, PathOutputs* aov_out) {
   glm::dvec3 L(0.0);
   glm::dvec3 beta(1.0);
   bool specularBounce = false;   // no previous ray was specular at start of path
@@ -415,6 +426,15 @@ glm::dvec3 RayTracer::pathTrace(ray r, int maxDepth) {
     glm::dvec3 N        = i.getN();
     glm::dvec3 P        = r.at(i);
     glm::dvec3 wo_world = -r.getDirection();
+
+    if (bounces == 0 && aov_out) {
+      aov_out->albedo = m.kd(i);  // proxy: diffuse reflectance for Lambertian
+                                  // this is reasonable for non-diffuse materials too. For mirrors, kd(i) ~ 0, so it
+                                  // doesnt contribute much. For glass, similar story.
+      aov_out->normal   = N;
+      aov_out->position = P;      // 3rd guide for joint bilateral: distinguishes coplanar surfaces at different depths
+      aov_out->hasAOV   = true;
+    }
 
     glm::dvec3 Le = m.ke(i);
     if (maxComp(Le) > 0.0) {

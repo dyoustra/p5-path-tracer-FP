@@ -25,7 +25,7 @@ CommandLineUI::CommandLineUI(int argc, char **argv) : TraceUI() {
   progName = argv[0];
   const char *jsonfile = nullptr;
   string cubemap_file;
-  while ((i = getopt(argc, argv, "tr:w:hj:c:s:")) != EOF) {
+  while ((i = getopt(argc, argv, "tr:w:hj:c:s:f:D")) != EOF) {
     switch (i) {
     case 'r':
       m_nDepth = atoi(optarg);
@@ -36,6 +36,9 @@ CommandLineUI::CommandLineUI(int argc, char **argv) : TraceUI() {
     case 's': 
       m_nsamplesPerPixel = atoi(optarg);
       break;
+    case 'f': // firefly clamping max value
+      m_fireflyClamp = atof(optarg);
+      break;
     case 'j':
       jsonfile = optarg;
       break;
@@ -45,6 +48,9 @@ CommandLineUI::CommandLineUI(int argc, char **argv) : TraceUI() {
     case 'h':
       usage();
       exit(1);
+    case 'D':
+      m_bDenoise = false;
+      break;
     default:
       // Oops; unknown argument
       std::cerr << "Invalid argument: '" << i << "'." << std::endl;
@@ -110,12 +116,11 @@ void CommandLineUI::alert(const string &msg) { std::cerr << msg << std::endl; }
 void CommandLineUI::usage() {
   using namespace std;
   cerr << "usage: " << progName << " [options] [input.ray output.png]" << endl
-       << "  -r <#>      set recursion level (default " << m_nDepth << ")"
-       << endl
-       << "  -w <#>      set output image width (default " << m_nSize << ")"
-       << endl
-       << "  -j <FILE>   set parameters from JSON file" << endl
-       << "  -c <FILE>   one Cubemap file, the remainings will be "
-          "detected automatically"
-       << endl;
+        << "  -r <#>      set recursion level (default " << m_nDepth << ")" << endl
+        << "  -w <#>      set output image width (default " << m_nSize << ")" << endl
+        << "  -s <#>      samples per pixel (default " << m_nsamplesPerPixel << ")" << endl
+        << "  -f <#>      firefly clamp threshold (default " << m_fireflyClamp << ")" << endl
+        << "  -D          disable joint bilateral denoise pass" << endl
+        << "  -j <FILE>   set parameters from JSON file" << endl
+        << "  -c <FILE>   cubemap file (others auto-detected)" << endl;
 }
