@@ -68,7 +68,7 @@ Camera parseCamera(const json &j) {
     c.setLook(viewdir, updir);
   }
   IGNORE_MISSING(c.setFOV(j.at("fov").get<double>()));
-  IGNORE_MISSING(c.setAspectRatio(j.at("aspectRatio").get<double>()));
+  IGNORE_MISSING(c.setAspectRatio(j.at("aspectratio").get<double>()));
   return c;
 }
 
