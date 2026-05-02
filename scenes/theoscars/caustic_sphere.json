@@ -1,0 +1,73 @@
+[
+  {
+    "camera": {
+      "position": [0, 0.9, -2.2],
+      "viewdir": [0, -0.5, 0.866],
+      "updir": [0, 1, 0],
+      "aspectratio": 1.0,
+      "fov": 40
+    }
+  },
+
+  {
+    "translate": [
+      [0, -1, 0],
+      [{
+        "rotate": [
+          [1, 0, 0], -1.5707963,
+          [{
+            "scale": [
+              [5, 5, 1],
+              [{ "square": { "material": { "diffuse": { "constant": [0.85, 0.85, 0.85] } } } }]
+            ]
+          }]
+        ]
+      }]
+    ]
+  },
+
+  {
+    "translate": [
+      [-1.5, 2.0, 0],
+      [{
+        "rotate": [
+          [0.857, 0.514, 0], 1.5707963,
+          [{
+            "scale": [
+              [0.5, 0.5, 1],
+              [{
+                "square": {
+                  "material": {
+                    "diffuse":  { "constant": [0.0, 0.0, 0.0] },
+                    "emissive": { "constant": [40.0, 40.0, 40.0] }
+                  }
+                }
+              }]
+            ]
+          }]
+        ]
+      }]
+    ]
+  },
+
+  {
+    "translate": [
+      [0, -0.45, 0],
+      [{
+        "scale": [
+          [0.45, 0.45, 0.45],
+          [{
+            "sphere": {
+              "material": {
+                "diffuse":      { "constant": [0.0, 0.0, 0.0] },
+                "reflective":   { "constant": [0.95, 0.95, 0.95] },
+                "transmissive": { "constant": [0.95, 0.95, 0.95] },
+                "index": 1.5
+              }
+            }
+          }]
+        ]
+      }]
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+bool m_bDenoise = true;
+int m_nDenoiseRadius = 3; // 11x11 window
+double m_dDenoiseSigmaSpatial  = 3.0;   // in pixel units, determines how much weight is given to neighboring pixels based on distance
+double m_dDenoiseSigmaAlbedo   = 0.03;  // only blur when nearly identical materials
+double m_dDenoiseSigmaNormal   = 0.1;   // only within near-coplanar regions
+double m_dDenoiseSigmaPosition = 0.1;   // world-space distance; tuned for ~2x2x2 scenes (Cornell-ish). Stops box-front from blurring with wall behind.

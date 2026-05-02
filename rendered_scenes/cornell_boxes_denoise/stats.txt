@@ -1,0 +1,5 @@
+bool m_bDenoise = true;
+int m_nDenoiseRadius = 5; // 11x11 window
+double m_dDenoiseSigmaSpatial = 3.0; // in pixel units, determines how much weight is given to neighboring pixels based on distance
+double m_dDenoiseSigmaAlbedo = 0.1;  // only blur when nearly identical materials
+double m_dDenoiseSigmaNormal = 0.2;  // only within near-coplanar regions
