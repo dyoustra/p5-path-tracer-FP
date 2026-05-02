@@ -25,6 +25,7 @@ Usage: $0 -r <depth> -m <max_spp> [-s <start_spp>] <scene_name>
   -r <depth>       recursion / bounce depth (required)
   -m <max_spp>     max samples per pixel (required)
   -s <start_spp>   starting samples per pixel (default 64)
+  -D [optional]    disable denoising (default: enabled)
   <scene_name>     scene file under scenes/ without .json extension
 EOF
   exit 1
@@ -33,12 +34,14 @@ EOF
 R=""
 M=""
 S=64
+D=""
 
-while getopts "r:s:m:h" opt; do
+while getopts "r:s:m:Dh" opt; do
   case "$opt" in
     r) R="$OPTARG" ;;
     s) S="$OPTARG" ;;
     m) M="$OPTARG" ;;
+    D) D="true" ;;
     h|*) usage ;;
   esac
 done
@@ -76,7 +79,11 @@ spp=$S
 while (( spp <= M )); do
   out="$OUT_DIR/${SCENE_BASE}_r${R}_w${W}_s${spp}.png"
   echo "  -> $(basename "$out")"
-  "$RAY_BIN" -r "$R" -w "$W" -s "$spp" "$SCENE_PATH" "$out"
+  if [[ "$D" == "true" ]]; then
+    "$RAY_BIN" -r "$R" -w "$W" -s "$spp" -D "$SCENE_PATH" "$out"
+  else 
+    "$RAY_BIN" -r "$R" -w "$W" -s "$spp" "$SCENE_PATH" "$out"
+  fi
   spp=$(( spp * 2 ))
 done
 
