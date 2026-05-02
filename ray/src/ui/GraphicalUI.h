@@ -29,6 +29,7 @@ public:
   int run();
 
   void alert(const string &msg);
+  bool isInteractive() const override { return true; }
 
   // The FLTK widgets
   Fl_Window *m_mainWindow;

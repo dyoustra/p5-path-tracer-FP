@@ -27,6 +27,10 @@ public:
   // Send an alert to the user in some manner
   virtual void alert(const string &msg) = 0;
 
+  // True for the FLTK GUI, false for the headless CLI. Lets the renderer skip
+  // per-pass tonemapping when nobody is watching the intermediate buffer.
+  virtual bool isInteractive() const { return false; }
+
   // setters
   virtual void setRayTracer(RayTracer *r) { raytracer = r; }
   void useCubeMap(bool b) { m_usingCubeMap = b; }

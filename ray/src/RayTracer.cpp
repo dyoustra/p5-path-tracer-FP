@@ -22,7 +22,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
 #include <string.h> // for memset
-#include <random>
 #include <thread>
 #include <atomic>
 #include <vector>
@@ -36,13 +35,6 @@ extern TraceUI *traceUI;
 bool debugMode = false;
 
 inline double maxComp(const glm::dvec3& v) { return std::max({v.r, v.g, v.b}); }
-
-enum class AASamplingMethod {
-  Jittered, // random offset [0, 1)
-  Centered, // 0.5 offset
-};
-
-AASamplingMethod aaSamplingMethod = AASamplingMethod::Jittered;
 
 // Trace a top-level ray through pixel(i,j), i.e. normalized window coordinates
 // (x,y), through the projection plane, and out into the scene. All we do is
@@ -77,42 +69,45 @@ glm::dvec3 RayTracer::pathTracePixel(double x, double y) {
   return pathTrace(r, traceUI->getDepth());
 }
 
-// Converts the pixel coordinates to normalized window coordinates (buffer) and traces the ray.
-// Writes the color to the buffer, stores at bytes 0-255 for each color channel.
+// One-shot trace at pixel (i, j) used by the debug-click path in TraceGLWindow.
+// Traces the full SPP up front by delegating to traceOneSample in a loop, then
+// returns the running mean for callers that want a return value.
 glm::dvec3 RayTracer::tracePixel(int i, int j) {
-  glm::dvec3 col(0, 0, 0);
-
   if (!sceneLoaded())
-    return col;
+    return glm::dvec3(0.0);
 
-  // Whitted-style check
+  int n_passes = traceUI->pathTrace() ? traceUI->getSamplesPerPixel() : 1;
+  glm::dvec3 acc(0.0);
+  for (int p = 0; p < n_passes; p++) {
+    acc += traceOneSample(i, j, p);
+  }
+  return acc / double(n_passes);
+}
+
+// Adds one sample to pixel (i, j) at progressive pass index `pass`. Reads
+// hdr_buffer + sample_count grow incrementally so callers (workerLoop) can
+// call film.develop() between passes for live, refining display.
+glm::dvec3 RayTracer::traceOneSample(int i, int j, int pass) {
+  // Whitted: one sample, pixel center, no jitter.
   if (!traceUI->pathTrace()) {
     double x = double(i) / double(buffer_width);
     double y = double(j) / double(buffer_height);
-
-    col = trace(x, y);
-    film.addSample(i, j, col);
-    return col;
+    glm::dvec3 c = trace(x, y);
+    film.addSample(i, j, c);
+    return c;
   }
 
-  // Path tracing with SPP (samples per pixel)
   int spp = traceUI->getSamplesPerPixel();
-  int k   = (int)std::ceil(std::sqrt((double)spp)); // number of samples along one axis of the pixel grid
-  glm::dvec3 acc(0.0);
-  int n = 0;
-  for (int sy = 0; sy < k && n < spp; sy++) {
-    for (int sx = 0; sx < k && n < spp; sx++) {
-      double jx = (sx + Sampling::rand1()) / double(k); // random offset within the subpixel
-      double jy = (sy + Sampling::rand1()) / double(k);
-      double x = (i + jx) / double(buffer_width);
-      double y = (j + jy) / double(buffer_height);
-      glm::dvec3 c = pathTracePixel(x, y);
-      film.addSample(i, j, c);
-      acc += c;
-      n++;
-    }
-  }
-  return acc / double(spp);
+  int k = (int)std::ceil(std::sqrt((double)spp));
+  int sx = pass % k;
+  int sy = (pass / k) % k;
+  double jx = (sx + Sampling::rand1()) / double(k);
+  double jy = (sy + Sampling::rand1()) / double(k);
+  double x = (i + jx) / double(buffer_width);
+  double y = (j + jy) / double(buffer_height);
+  glm::dvec3 c = pathTracePixel(x, y);
+  film.addSample(i, j, c);
+  return c;
 }
 
 glm::dvec3 RayTracer::traceRay(ray &r, const glm::dvec3 &thresh, int depth, int portalDepth, double &t) {
@@ -313,20 +308,22 @@ void RayTracer::traceSetup(int w, int h) {
   threads = traceUI->getThreads();
   block_size = traceUI->getBlockSize();
   thresh = traceUI->getThreshold();
-  samples = traceUI->getSuperSamples();
-  aaThresh = traceUI->getAaThreshold();
-  // additonal implementations here
-  
+
   if (traceUI->bvhSwitch()) {
     scene->buildBVH();
   }
-  
-  next_block = 0;
+
+  next_work = 0;
   finished_threads = 0;
   stopTrace.store(false);
   tiles_x = (w + block_size - 1) / block_size;
   tiles_y = (h + block_size - 1) / block_size;
   total_blocks = tiles_x * tiles_y;
+  passes = traceUI->pathTrace() ? traceUI->getSamplesPerPixel() : 1;
+  total_work = total_blocks * passes;
+  // Headless CLI never reads the byte buffer until waitRender() runs
+  // developAll() at the end, so skip per-pass tonemap there.
+  progressive_display = traceUI->isInteractive();
   
   for (auto &t : threadPool) {
     if (t.joinable()) t.join();
@@ -363,18 +360,25 @@ void RayTracer::waitRender() {
   film.developAll();
 }
 
+// Progressive worker: one (block, pass) work item per fetch. Because the
+// counter increments linearly, threads collectively walk pass 0 across all
+// blocks before any thread starts pass 1 -- so the GUI's poll-driven refresh
+// shows the whole image at 1 spp, then 2 spp, etc., with no barrier needed.
 void RayTracer::workerLoop() {
   while (!stopTrace.load()) {
-    int block_index = next_block.fetch_add(1);
-    if (block_index >= total_blocks) break;
-    // start of block
+    int work_index = next_work.fetch_add(1);
+    if (work_index >= total_work) break;
+    int pass = work_index / total_blocks;
+    int block_index = work_index % total_blocks;
+
     int start_x = (block_index % tiles_x) * block_size;
     int start_y = (block_index / tiles_x) * block_size;
     int end_x = min(start_x + block_size, buffer_width);
     int end_y = min(start_y + block_size, buffer_height);
     for (int i = start_x; i < end_x; i++) {
       for (int j = start_y; j < end_y; j++) {
-        tracePixel(i, j);
+        traceOneSample(i, j, pass);
+        if (progressive_display) film.develop(i, j);
       }
     }
   }

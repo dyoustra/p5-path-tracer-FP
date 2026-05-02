@@ -83,9 +83,6 @@ int CommandLineUI::run() {
 
     raytracer->traceImage(width, height);
     raytracer->waitRender();
-    if (aaSwitch()) {
-      raytracer->waitRender();
-    }
 
     end = clock();
 

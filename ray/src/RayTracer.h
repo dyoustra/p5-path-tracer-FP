@@ -47,6 +47,7 @@ public:
   ~RayTracer();
 
   glm::dvec3 tracePixel(int i, int j);
+  glm::dvec3 traceOneSample(int i, int j, int pass);
   glm::dvec3 traceRay(ray &r, const glm::dvec3 &thresh, int depth,
                       int portalDepth, double &length);
 
@@ -84,16 +85,17 @@ private:
   bool m_bBufferReady;
 
   int bufferSize;
-  double aaThresh;
-  int samples;
 
   unsigned int threads;
   int block_size;
   int tiles_x;
   int tiles_y;
   int total_blocks;
+  int passes;
+  int total_work;
+  bool progressive_display;
   std::vector<std::thread> threadPool;
-  std::atomic<int> next_block;
+  std::atomic<int> next_work;
   std::atomic<int> finished_threads;
   std::atomic<bool> stopTrace;
 };
